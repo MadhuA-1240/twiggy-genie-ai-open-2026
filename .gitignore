@@ -1,0 +1,26 @@
+﻿.env
+.env.*
+!.env.example
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+node_modules/
+dist/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+frontend-backup/
+# Local backup files
+*.backup.*
+*.before-*.*
+frontend/src/Landing-backup.jsx
+
+# Unnecessary starter assets
+frontend/src/assets/react.svg
+frontend/src/assets/vite.svg
