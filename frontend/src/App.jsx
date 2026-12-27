@@ -135,7 +135,7 @@ function App() {
   const [removingDishId, setRemovingDishId] = useState(null);
   const [addingDishId, setAddingDishId] = useState(null);
 
-  const [activeView, setActiveView] = useState("home");
+  const [activeView, setActiveView] = useState("assistant");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   const chatEndRef = useRef(null);
@@ -320,7 +320,7 @@ function App() {
       }
     ]);
 
-    setActiveView("home");
+    setActiveView("assistant");
   }
 
   async function createDemoSession() {
@@ -376,7 +376,7 @@ function App() {
         }
       ]);
 
-      setActiveView("home");
+      setActiveView("assistant");
     } catch (err) {
       setError(err.message || "Unable to connect to Twiggy.");
     } finally {

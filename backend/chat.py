@@ -2000,24 +2000,33 @@ async def run_genie_chat(
                                 search_filters = dict(arguments)
 
                                 if tool_name == "search_restaurants":
-                                    search_filters = (
-                                        parse_explicit_search_constraints(
-                                            latest_message,
-                                            arguments,
-                                        )
+                                    search_filters = parse_explicit_search_constraints(
+                                        latest_message,
+                                        arguments,
                                     )
+
+                                    # Prefer a city explicitly named in the latest user message.
+                                    explicit_city = extract_city([
+                                        {
+                                            "role": "user",
+                                            "content": latest_message,
+                                        }
+                                    ])
+
+                                    # Otherwise use the saved profile city.
+                                    if explicit_city:
+                                        search_filters["city"] = explicit_city
+                                    elif profile_city:
+                                        search_filters["city"] = profile_city
 
                                     last_search_filters = dict(search_filters)
 
-                                    # Remove internal-only arguments.
-                                    # MCP search does not accept exclude_allergens.
-
+                                    # MCP search does not accept internal allergen arguments.
                                     event_arguments = {
                                         key: value
                                         for key, value in search_filters.items()
                                         if key != "exclude_allergens"
                                     }
-
                                 mcp_arguments = dict(event_arguments)
 
                                 mcp_result = await session.call_tool(

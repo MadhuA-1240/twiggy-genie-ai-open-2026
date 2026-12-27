@@ -2,30 +2,36 @@
   "total_intents": 40,
   "successful_http_responses": 40,
   "failed_requests": 0,
-  "average_latency_seconds": 6.87,
+  "average_latency_seconds": 17.56,
   "tool_call_counts": {
-    "search_restaurants": 54,
-    "get_menu": 2,
-    "view_cart": 5
+    "search_restaurants": 117,
+    "get_menu": 1,
+    "add_to_cart": 1,
+    "view_cart": 6
   },
   "results": [
     {
       "id": 1,
       "request": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 5.31,
+      "latency_seconds": 29.54,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "I couldn't find any vegetarian restaurants matching your criteria (under ₹300, arriving within 30 minutes) in your city right now. \n\nWould you like to relax the delivery time or price filter, or perhaps look for non-veg options that have vegetarian dishes?",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 2,
       "request": "get me a light jain lunch",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 8.5,
+      "latency_seconds": 9.79,
       "tools_called": [
+        "search_restaurants",
         "search_restaurants"
       ],
       "reply": "Here are the restaurants matching your search:\n\n1. **Desi Kitchen 74**\n   Restaurant ID: R074\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Rava Upma (Combo) — ₹341\n   - Rava Upma — ₹341\n   - Idli Sambar (Regular) — ₹272\n   - Rava Upma (Combo) — ₹409\n   - Idli Sambar (Large) — ₹341\n\n2. **Dosa Point 38**\n   Restaurant ID: R038\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Quinoa Salad (Special) — ₹270\n   - Millet Khichdi (Combo) — ₹270\n   - Quinoa Salad (Large) — ₹405\n   - Sprouts Chaat (Combo) — ₹405\n   - Millet Khichdi (Regular) — ₹338\n\n3. **Urban Darbar 110**\n   Restaurant ID: R110\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat — ₹405\n   - Millet Khichdi — ₹338\n   - Quinoa Salad (Combo) — ₹270\n   - Millet Khichdi (Large) — ₹338\n   - Sprouts Chaat (Regular) — ₹338\n\n4. **Dosa Express 2**\n   Restaurant ID: R002\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Rava Upma (Large) — ₹272\n   - Rava Upma (Large) — ₹409\n   - Idli Sambar (Special) — ₹341\n   - Medu Vada — ₹341\n   - Idli Sambar — ₹272\n\n5. **Dosa Junction 98**\n   Restaurant ID: R098\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Large) — ₹184\n   - Idli Sambar (Combo) — ₹231\n   - Idli Sambar (Special) — ₹231\n   - Rava Upma (Large) — ₹231\n   - Idli Sambar — ₹184\n\n6. **Urban Kitchen 14**\n   Restaurant ID: R014\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Large) — ₹218\n   - Quinoa Salad (Regular) — ₹273\n   - Quinoa Salad (Combo) — ₹273\n   - Millet Khichdi — ₹273\n   - Sprouts Chaat (Special) — ₹327\n\n7. **Dragon Point 62**\n   Restaurant ID: R062\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Combo) — ₹405\n   - Millet Khichdi (Combo) — ₹270\n   - Millet Khichdi (Combo) — ₹405\n   - Quinoa Salad (Special) — ₹405\n   - Sprouts Chaat (Regular) — ₹270\n\n8. **Tadka Co 86**\n   Restaurant ID: R086\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat (Special) — ₹483\n   - Sprouts Chaat (Combo) — ₹403\n   - Quinoa Salad (Large) — ₹483\n   - Millet Khichdi (Special) — ₹322\n   - Quinoa Salad (Special) — ₹403\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
@@ -35,23 +41,22 @@
       "id": 3,
       "request": "I want prawn curry",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 17.41,
+      "latency_seconds": 11.61,
       "tools_called": [
         "search_restaurants",
         "search_restaurants",
-        "search_restaurants",
-        "get_menu",
-        "get_menu"
+        "search_restaurants"
       ],
-      "reply": "I couldn't complete all the steps. Please send your request again.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 4,
       "request": "something nice",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 4.52,
+      "latency_seconds": 6.2,
       "tools_called": [
+        "search_restaurants",
         "search_restaurants"
       ],
       "reply": "Here are the restaurants matching your search:\n\n1. **Dragon Express 9**\n   Restaurant ID: R009\n   Cuisine: North Indian\n   City: Delhi\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Kadai Paneer (Regular) — ₹409\n   - Aloo Paratha (Large) — ₹341\n   - Paneer Butter Masala (Combo) — ₹341\n   - Aloo Paratha — ₹341\n   - Dal Makhani — ₹409\n\n2. **Spice Kitchen 15**\n   Restaurant ID: R015\n   Cuisine: Seafood\n   City: Delhi\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Veg Thali (Coastal) (Special) — ₹592\n   - Veg Thali (Coastal) (Large) — ₹395\n   - Veg Thali (Coastal) — ₹494\n   - Veg Thali (Coastal) (Regular) — ₹395\n   - Veg Thali (Coastal) (Special) — ₹395\n\n3. **Dosa Cafe 21**\n   Restaurant ID: R021\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Pav Bhaji (Regular) — ₹92\n   - Vada Pav — ₹92\n   - Bhel Puri (Regular) — ₹138\n   - Dabeli (Regular) — ₹115\n   - Bhel Puri (Special) — ₹92\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
@@ -61,170 +66,146 @@
       "id": 5,
       "request": "order 10 paneer biryanis for the office",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 7.32,
+      "latency_seconds": 17.48,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Could you please let me know your city so I can find the best paneer biryanis for your office?",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 6,
       "request": "order from Spice House 7, whatever they recommend",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 12.99,
+      "latency_seconds": 25.53,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants",
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 7,
       "request": "a vegetarian dinner without dairy under 350",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 4.37,
+      "latency_seconds": 31.82,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Chaat Hub 1**\n   Restaurant ID: R001\n   Cuisine: South Indian\n   City: Bengaluru\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Combo) — ₹343\n   - Medu Vada — ₹286\n   - Masala Dosa (Combo) — ₹343\n   - Medu Vada — ₹343\n   - Rava Upma — ₹343\n\n2. **Biryani Express 31**\n   Restaurant ID: R031\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Peanut Chikki (Special) — ₹124\n   - Peanut Chikki — ₹124\n   - Peanut Chikki (Combo) — ₹124\n   - Peanut Chikki (Large) — ₹156\n   - Peanut Chikki (Large) — ₹156\n\n3. **Tadka Cafe 73**\n   Restaurant ID: R073\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Jeera Rice (Large) — ₹341\n   - Jeera Rice (Large) — ₹341\n   - Jeera Rice — ₹272\n   - Chole Bhature (Regular) — ₹272\n   - Chole Bhature (Regular) — ₹272\n\n4. **Sweet Corner 85**\n   Restaurant ID: R085\n   Cuisine: South Indian\n   City: Bengaluru\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Medu Vada — ₹341\n   - Masala Dosa (Large) — ₹272\n   - Mysore Masala Dosa (Regular) — ₹272\n   - Masala Dosa — ₹272\n   - Masala Dosa (Regular) — ₹341\n\n5. **Royal Co 19**\n   Restaurant ID: R019\n   Cuisine: Chinese\n   City: Bengaluru\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Schezwan Fried Rice — ₹286\n   - Schezwan Fried Rice — ₹286\n   - Schezwan Fried Rice — ₹228\n   - Veg Manchurian (Large) — ₹286\n   - Veg Hakka Noodles (Regular) — ₹286\n\n6. **Urban Junction 109**\n   Restaurant ID: R109\n   Cuisine: Street Food\n   City: Bengaluru\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Dabeli (Large) — ₹92\n   - Vada Pav (Combo) — ₹115\n   - Pani Puri (Special) — ₹92\n   - Bhel Puri — ₹138\n   - Dabeli (Regular) — ₹92\n\n7. **Chaat House 49**\n   Restaurant ID: R049\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 4.1/5\n   Availability: Open\n   Matching dishes:\n   - Chole Bhature — ₹184\n   - Chole Bhature (Combo) — ₹231\n   - Jeera Rice (Large) — ₹277\n   - Jeera Rice (Large) — ₹184\n   - Chole Bhature (Special) — ₹184\n\n8. **Desi Cafe 55**\n   Restaurant ID: R055\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Peanut Chikki (Regular) — ₹100\n   - Peanut Chikki (Combo) — ₹100\n   - Peanut Chikki (Large) — ₹151\n   - Peanut Chikki (Combo) — ₹126\n\n9. **Urban Point 115**\n   Restaurant ID: R115\n   Cuisine: Chinese\n   City: Bengaluru\n   Rating: 3.9/5\n   Availability: Open\n   Matching dishes:\n   - Veg Hakka Noodles (Combo) — ₹272\n   - Veg Manchurian (Large) — ₹272\n   - Veg Hakka Noodles (Special) — ₹272\n   - Veg Manchurian (Regular) — ₹341\n   - Veg Manchurian (Special) — ₹341\n\n10. **Dosa Junction 97**\n   Restaurant ID: R097\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Chole Bhature — ₹228\n   - Chole Bhature (Special) — ₹286\n   - Chole Bhature — ₹228\n   - Chole Bhature — ₹286\n   - Jeera Rice (Special) — ₹286\n\n11. **Urban Co 37**\n   Restaurant ID: R037\n   Cuisine: Street Food\n   City: Bengaluru\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Bhel Puri (Regular) — ₹136\n   - Pani Puri — ₹170\n   - Dabeli (Regular) — ₹170\n   - Bhel Puri — ₹170\n   - Dabeli (Regular) — ₹170\n\n12. **Royal Darbar 61**\n   Restaurant ID: R061\n   Cuisine: Street Food\n   City: Bengaluru\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri (Regular) — ₹143\n   - Dabeli (Regular) — ₹171\n   - Pani Puri (Combo) — ₹171\n   - Pani Puri (Regular) — ₹171\n   - Dabeli — ₹114\n\n13. **Spice Kitchen 79**\n   Restaurant ID: R079\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Peanut Chikki (Regular) — ₹148\n   - Peanut Chikki (Combo) — ₹186\n   - Peanut Chikki (Large) — ₹223\n   - Peanut Chikki — ₹186\n   - Peanut Chikki (Regular) — ₹148\n\n14. **Dosa Junction 7**\n   Restaurant ID: R007\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 3.6/5\n   Availability: Open\n   Matching dishes:\n   - Peanut Chikki (Large) — ₹148\n   - Peanut Chikki (Regular) — ₹223\n   - Peanut Chikki (Combo) — ₹223\n   - Peanut Chikki (Large) — ₹148\n\n15. **Dosa Co 25**\n   Restaurant ID: R025\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 3.6/5\n   Availability: Open\n   Matching dishes:\n   - Jeera Rice — ₹272\n   - Jeera Rice (Combo) — ₹341\n   - Chole Bhature (Special) — ₹272\n   - Chole Bhature (Regular) — ₹272\n   - Jeera Rice (Combo) — ₹272\n\n16. **Dragon Hub 67**\n   Restaurant ID: R067\n   Cuisine: Chinese\n   City: Bengaluru\n   Rating: 3.6/5\n   Availability: Open\n   Matching dishes:\n   - Veg Hakka Noodles (Regular) — ₹341\n   - Veg Hakka Noodles (Special) — ₹341\n   - Veg Hakka Noodles (Combo) — ₹341\n   - Schezwan Fried Rice (Regular) — ₹272\n   - Schezwan Fried Rice (Regular) — ₹341\n\n17. **Grill Co 43**\n   Restaurant ID: R043\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 3.5/5\n   Availability: Open\n   Matching dishes:\n   - Chole Bhature (Combo) — ₹343\n   - Chole Bhature (Combo) — ₹286\n   - Jeera Rice — ₹343\n   - Chole Bhature (Special) — ₹228\n   - Chole Bhature (Large) — ₹228\n\n18. **Green Cafe 103**\n   Restaurant ID: R103\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Peanut Chikki — ₹186\n   - Peanut Chikki (Combo) — ₹186\n   - Peanut Chikki (Combo) — ₹223\n   - Peanut Chikki (Regular) — ₹148\n   - Peanut Chikki (Combo) — ₹223\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 8,
       "request": "chicken biryani for two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 6.81,
+      "latency_seconds": 14.26,
       "tools_called": [
-        "search_restaurants"
+        "search_restaurants",
+        "get_menu",
+        "add_to_cart",
+        "view_cart"
       ],
-      "reply": "Which city would you like to search for chicken biryani in?",
+      "reply": "Here are the restaurants matching your search:\n\n1. **Masala Cafe 68**\n   Restaurant ID: R068\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani — ₹231\n   - Mutton Biryani — ₹184\n   - Veg Dum Biryani (Combo) — ₹184\n   - Veg Dum Biryani (Large) — ₹184\n   - Veg Dum Biryani (Regular) — ₹231\n\n2. **Tiffin Co 116**\n   Restaurant ID: R116\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 4.2/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Combo) — ₹228\n   - Hyderabadi Chicken Biryani (Regular) — ₹286\n   - Veg Dum Biryani (Combo) — ₹286\n   - Egg Biryani (Special) — ₹228\n   - Mutton Biryani (Large) — ₹228\n\n3. **Green House 20**\n   Restaurant ID: R020\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Hyderabadi Chicken Biryani — ₹341\n   - Hyderabadi Chicken Biryani — ₹409\n   - Mutton Biryani (Combo) — ₹409\n   - Veg Dum Biryani (Large) — ₹272\n   - Egg Biryani (Combo) — ₹409\n\n4. **Chaat Corner 44**\n   Restaurant ID: R044\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Combo) — ₹343\n   - Egg Biryani (Large) — ₹286\n   - Paneer Biryani (Regular) — ₹286\n   - Mutton Biryani — ₹286\n   - Mutton Biryani (Large) — ₹343\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
       "pending_order": false
     },
     {
       "id": 9,
       "request": "jain food, gluten free",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 5.13,
+      "latency_seconds": 20.38,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Desi Kitchen 74**\n   Restaurant ID: R074\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n   - Lemon Rice (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n   - Medu Vada (Special) — ₹341\n\n2. **Dosa Point 38**\n   Restaurant ID: R038\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Quinoa Salad (Special) — ₹270\n   - Millet Khichdi (Combo) — ₹270\n   - Quinoa Salad (Large) — ₹405\n   - Sprouts Chaat (Combo) — ₹405\n   - Millet Khichdi (Regular) — ₹338\n\n3. **Urban Darbar 110**\n   Restaurant ID: R110\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat — ₹405\n   - Millet Khichdi — ₹338\n   - Quinoa Salad (Combo) — ₹270\n   - Millet Khichdi (Large) — ₹338\n   - Sprouts Chaat (Regular) — ₹338\n\n4. **Dosa Express 2**\n   Restaurant ID: R002\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Special) — ₹341\n   - Medu Vada — ₹341\n   - Idli Sambar — ₹272\n   - Lemon Rice (Large) — ₹341\n   - Lemon Rice — ₹272\n\n5. **Dosa Junction 98**\n   Restaurant ID: R098\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Large) — ₹184\n   - Idli Sambar (Combo) — ₹231\n   - Idli Sambar (Special) — ₹231\n   - Idli Sambar — ₹184\n   - Medu Vada (Special) — ₹184\n\n6. **Urban Kitchen 14**\n   Restaurant ID: R014\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Large) — ₹218\n   - Quinoa Salad (Regular) — ₹273\n   - Quinoa Salad (Combo) — ₹273\n   - Millet Khichdi — ₹273\n   - Sprouts Chaat (Special) — ₹327\n\n7. **Dragon Point 62**\n   Restaurant ID: R062\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Combo) — ₹405\n   - Millet Khichdi (Combo) — ₹270\n   - Millet Khichdi (Combo) — ₹405\n   - Quinoa Salad (Special) — ₹405\n   - Sprouts Chaat (Regular) — ₹270\n\n8. **Tadka Co 86**\n   Restaurant ID: R086\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat (Special) — ₹483\n   - Sprouts Chaat (Combo) — ₹403\n   - Quinoa Salad (Large) — ₹483\n   - Millet Khichdi (Special) — ₹322\n   - Quinoa Salad (Special) — ₹403\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 10,
       "request": "chinese food, I am allergic to soy",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 1.27,
+      "latency_seconds": 19.69,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Could you please let me know your city so I can find some great Chinese restaurants near you?",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 11,
       "request": "make it two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 1.55,
+      "latency_seconds": 3.29,
       "tools_called": [
         "view_cart"
       ],
-      "reply": "Your cart is currently empty, so I'm not sure which item you'd like to make two of! \n\nCould you please let me know what you'd like to order, or which restaurant you're browsing?",
+      "reply": "Your cart is currently empty! Would you like to search for a restaurant or add something delicious to your cart first?",
       "pending_order": false
     },
     {
       "id": 12,
       "request": "egg fried rice please",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 17.44,
+      "latency_seconds": 20.97,
       "tools_called": [
-        "search_restaurants",
         "search_restaurants",
         "search_restaurants",
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "I couldn't complete all the steps. Please send your request again.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 13,
       "request": "a dessert under 150",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 4.04,
+      "latency_seconds": 11.83,
       "tools_called": [
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Dosa Cafe 21**\n   Restaurant ID: R021\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Pav Bhaji (Regular) — ₹92\n   - Vada Pav — ₹92\n   - Bhel Puri (Regular) — ₹138\n   - Dabeli (Regular) — ₹115\n   - Bhel Puri (Special) — ₹92\n\n2. **Chaat Corner 45**\n   Restaurant ID: R045\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Dabeli — ₹136\n   - Vada Pav (Large) — ₹136\n   - Vada Pav — ₹136\n   - Bhel Puri (Combo) — ₹136\n   - Dabeli (Large) — ₹136\n\n3. **Dragon Kitchen 69**\n   Restaurant ID: R069\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri — ₹143\n   - Pav Bhaji (Regular) — ₹114\n   - Dabeli (Regular) — ₹114\n   - Pav Bhaji — ₹114\n   - Pani Puri (Special) — ₹114\n\n4. **Sweet Co 111**\n   Restaurant ID: R111\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.9/5\n   Availability: Open\n   Matching dishes:\n   - Gulab Jamun (Combo) — ₹100\n   - Gulab Jamun (Large) — ₹126\n   - Fruit Custard (Large) — ₹126\n   - Fruit Custard (Large) — ₹100\n   - Gulab Jamun (Combo) — ₹100\n\n5. **Biryani Express 93**\n   Restaurant ID: R093\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri (Special) — ₹92\n   - Bhel Puri (Large) — ₹138\n   - Vada Pav (Combo) — ₹92\n   - Pav Bhaji (Combo) — ₹92\n   - Pani Puri (Special) — ₹92\n\n6. **Dosa Co 87**\n   Restaurant ID: R087\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.5/5\n   Availability: Open\n   Matching dishes:\n   - Gulab Jamun (Large) — ₹100\n   - Peanut Chikki (Special) — ₹100\n   - Gulab Jamun (Special) — ₹100\n   - Peanut Chikki (Special) — ₹126\n   - Peanut Chikki (Special) — ₹100\n\n7. **Tiffin Darbar 63**\n   Restaurant ID: R063\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.3/5\n   Availability: Open\n   Matching dishes:\n   - Fruit Custard — ₹124\n   - Fruit Custard (Special) — ₹124\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 14,
       "request": "a vegetarian dinner without dairy under 350",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 14.48,
+      "latency_seconds": 23.37,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "reply": "I couldn't find matching dishes that exclude dairy while meeting all your other filters. Try another city or relax one filter.",
       "pending_order": false
     },
     {
       "id": 15,
       "request": "chicken biryani for two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 5.88,
-      "tools_called": [
-        "search_restaurants"
-      ],
-      "reply": "Could you please let me know your city so I can find the best chicken biryani spots near you?",
-      "pending_order": false
-    },
-    {
-      "id": 16,
-      "request": "jain food, gluten free",
-      "status": "HTTP_SUCCESS",
-      "latency_seconds": 7.91,
-      "tools_called": [
-        "search_restaurants",
-        "search_restaurants",
-        "search_restaurants"
-      ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Desi Kitchen 74**\n   Restaurant ID: R074\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n   - Lemon Rice (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n   - Medu Vada (Special) — ₹341\n\n2. **Dosa Point 38**\n   Restaurant ID: R038\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Quinoa Salad (Special) — ₹270\n   - Millet Khichdi (Combo) — ₹270\n   - Quinoa Salad (Large) — ₹405\n   - Sprouts Chaat (Combo) — ₹405\n   - Millet Khichdi (Regular) — ₹338\n\n3. **Urban Darbar 110**\n   Restaurant ID: R110\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat — ₹405\n   - Millet Khichdi — ₹338\n   - Quinoa Salad (Combo) — ₹270\n   - Millet Khichdi (Large) — ₹338\n   - Sprouts Chaat (Regular) — ₹338\n\n4. **Dosa Express 2**\n   Restaurant ID: R002\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Special) — ₹341\n   - Medu Vada — ₹341\n   - Idli Sambar — ₹272\n   - Lemon Rice (Large) — ₹341\n   - Lemon Rice — ₹272\n\n5. **Dosa Junction 98**\n   Restaurant ID: R098\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Large) — ₹184\n   - Idli Sambar (Combo) — ₹231\n   - Idli Sambar (Special) — ₹231\n   - Idli Sambar — ₹184\n   - Medu Vada (Special) — ₹184\n\n6. **Urban Kitchen 14**\n   Restaurant ID: R014\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Large) — ₹218\n   - Quinoa Salad (Regular) — ₹273\n   - Quinoa Salad (Combo) — ₹273\n   - Millet Khichdi — ₹273\n   - Sprouts Chaat (Special) — ₹327\n\n7. **Dragon Point 62**\n   Restaurant ID: R062\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Combo) — ₹405\n   - Millet Khichdi (Combo) — ₹270\n   - Millet Khichdi (Combo) — ₹405\n   - Quinoa Salad (Special) — ₹405\n   - Sprouts Chaat (Regular) — ₹270\n\n8. **Tadka Co 86**\n   Restaurant ID: R086\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat (Special) — ₹483\n   - Sprouts Chaat (Combo) — ₹403\n   - Quinoa Salad (Large) — ₹483\n   - Millet Khichdi (Special) — ₹322\n   - Quinoa Salad (Special) — ₹403\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
-      "pending_order": false
-    },
-    {
-      "id": 17,
-      "request": "chinese food, I am allergic to soy",
-      "status": "HTTP_SUCCESS",
-      "latency_seconds": 3.9,
-      "tools_called": [
-        "search_restaurants"
-      ],
-      "reply": "Could you please let me know your city so I can find some great Chinese restaurants for you?",
-      "pending_order": false
-    },
-    {
-      "id": 18,
-      "request": "make it two",
-      "status": "HTTP_SUCCESS",
-      "latency_seconds": 7.11,
-      "tools_called": [
-        "view_cart"
-      ],
-      "reply": "Your cart is currently empty, so I'm not sure which item you'd like to make two of! \n\nCould you please tell me what you'd like to order, or search for a restaurant to get started?",
-      "pending_order": false
-    },
-    {
-      "id": 19,
-      "request": "egg fried rice please",
-      "status": "HTTP_SUCCESS",
-      "latency_seconds": 14.9,
+      "latency_seconds": 7.93,
       "tools_called": [
         "search_restaurants",
         "search_restaurants",
@@ -236,234 +217,322 @@
       "pending_order": false
     },
     {
-      "id": 20,
-      "request": "a dessert under 150",
+      "id": 16,
+      "request": "jain food, gluten free",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 12.99,
+      "latency_seconds": 20.03,
       "tools_called": [
+        "search_restaurants",
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
+      "pending_order": false
+    },
+    {
+      "id": 17,
+      "request": "chinese food, I am allergic to soy",
+      "status": "HTTP_SUCCESS",
+      "latency_seconds": 3.95,
+      "tools_called": [
+        "search_restaurants"
+      ],
+      "reply": "I couldn't find matching dishes that exclude soy while meeting all your other filters. Try another city or relax one filter.",
+      "pending_order": false
+    },
+    {
+      "id": 18,
+      "request": "make it two",
+      "status": "HTTP_SUCCESS",
+      "latency_seconds": 2.51,
+      "tools_called": [
+        "view_cart"
+      ],
+      "reply": "Your cart is currently empty! Would you like to search for some restaurants or add a dish first?",
+      "pending_order": false
+    },
+    {
+      "id": 19,
+      "request": "egg fried rice please",
+      "status": "HTTP_SUCCESS",
+      "latency_seconds": 10.74,
+      "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
+      "pending_order": false
+    },
+    {
+      "id": 20,
+      "request": "a dessert under 150",
+      "status": "HTTP_SUCCESS",
+      "latency_seconds": 28.49,
+      "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 21,
       "request": "a vegetarian dinner without dairy under 350",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 8.55,
+      "latency_seconds": 17.1,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Masala Cafe 68**\n   Restaurant ID: R068\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani — ₹231\n   - Veg Dum Biryani (Combo) — ₹184\n   - Veg Dum Biryani (Large) — ₹184\n   - Veg Dum Biryani (Regular) — ₹231\n   - Veg Dum Biryani (Large) — ₹231\n\n2. **Desi Kitchen 74**\n   Restaurant ID: R074\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Mysore Masala Dosa (Large) — ₹272\n   - Rava Upma (Combo) — ₹341\n   - Rava Upma — ₹341\n   - Idli Sambar (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n\n3. **Chaat Darbar 92**\n   Restaurant ID: R092\n   Cuisine: Chinese\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Veg Manchurian (Regular) — ₹228\n   - Veg Hakka Noodles — ₹228\n   - Veg Manchurian — ₹228\n   - Schezwan Fried Rice (Regular) — ₹286\n   - Veg Hakka Noodles — ₹228\n\n4. **Spice Point 50**\n   Restaurant ID: R050\n   Cuisine: Street Food\n   City: Mumbai\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Dabeli — ₹204\n   - Pani Puri — ₹136\n   - Dabeli — ₹204\n   - Dabeli (Combo) — ₹170\n   - Bhel Puri (Combo) — ₹170\n\n5. **Dosa Cafe 8**\n   Restaurant ID: R008\n   Cuisine: Street Food\n   City: Mumbai\n   Rating: 4.2/5\n   Availability: Open\n   Matching dishes:\n   - Vada Pav (Special) — ₹171\n   - Dabeli (Large) — ₹171\n   - Pani Puri (Regular) — ₹171\n   - Dabeli (Regular) — ₹143\n   - Dabeli — ₹143\n\n6. **Tiffin Co 116**\n   Restaurant ID: R116\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 4.2/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Combo) — ₹228\n   - Veg Dum Biryani (Combo) — ₹286\n   - Veg Dum Biryani (Regular) — ₹228\n   - Veg Dum Biryani (Combo) — ₹228\n\n7. **Dosa Point 38**\n   Restaurant ID: R038\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Quinoa Salad (Special) — ₹270\n   - Millet Khichdi (Combo) — ₹270\n   - Millet Khichdi (Regular) — ₹338\n   - Millet Khichdi (Special) — ₹270\n   - Quinoa Salad (Large) — ₹270\n\n8. **Urban Darbar 110**\n   Restaurant ID: R110\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi — ₹338\n   - Quinoa Salad (Combo) — ₹270\n   - Millet Khichdi (Large) — ₹338\n   - Sprouts Chaat (Regular) — ₹338\n   - Millet Khichdi (Combo) — ₹270\n\n9. **Dosa Express 2**\n   Restaurant ID: R002\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Rava Upma (Large) — ₹272\n   - Mysore Masala Dosa (Regular) — ₹341\n   - Idli Sambar (Special) — ₹341\n   - Medu Vada — ₹341\n   - Idli Sambar — ₹272\n\n10. **Dosa Junction 98**\n   Restaurant ID: R098\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Masala Dosa (Large) — ₹231\n   - Idli Sambar (Large) — ₹184\n   - Idli Sambar (Combo) — ₹231\n   - Idli Sambar (Special) — ₹231\n   - Mysore Masala Dosa — ₹231\n\n11. **Urban Kitchen 14**\n   Restaurant ID: R014\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Large) — ₹218\n   - Quinoa Salad (Regular) — ₹273\n   - Quinoa Salad (Combo) — ₹273\n   - Millet Khichdi — ₹273\n   - Sprouts Chaat (Special) — ₹327\n\n12. **Green House 20**\n   Restaurant ID: R020\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Large) — ₹272\n   - Veg Dum Biryani (Regular) — ₹272\n\n13. **Dragon Point 62**\n   Restaurant ID: R062\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Combo) — ₹270\n   - Sprouts Chaat (Regular) — ₹270\n   - Sprouts Chaat (Large) — ₹270\n   - Sprouts Chaat (Special) — ₹270\n   - Quinoa Salad (Special) — ₹338\n\n14. **Chaat Corner 44**\n   Restaurant ID: R044\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Combo) — ₹343\n   - Veg Dum Biryani — ₹343\n   - Veg Dum Biryani (Special) — ₹228\n   - Veg Dum Biryani — ₹286\n   - Veg Dum Biryani (Special) — ₹228\n\n15. **Tadka Co 86**\n   Restaurant ID: R086\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Special) — ₹322\n   - Millet Khichdi (Regular) — ₹322\n   - Quinoa Salad — ₹322\n   - Sprouts Chaat (Combo) — ₹322\n   - Millet Khichdi (Regular) — ₹322\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't find matching dishes that exclude dairy while meeting all your other filters. Try another city or relax one filter.",
       "pending_order": false
     },
     {
       "id": 22,
       "request": "chicken biryani for two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 1.98,
+      "latency_seconds": 3.75,
       "tools_called": [
         "search_restaurants"
       ],
-      "reply": "Could you please let me know your city so I can find the best chicken biryani spots near you?",
+      "reply": "Here are the restaurants matching your search:\n\n1. **Tiffin Express 76**\n   Restaurant ID: R076\n   Cuisine: Biryani\n   City: Hyderabad\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Hyderabadi Chicken Biryani (Combo) — ₹286\n   - Mutton Biryani (Special) — ₹343\n   - Paneer Biryani (Special) — ₹343\n   - Hyderabadi Chicken Biryani — ₹286\n   - Mutton Biryani (Combo) — ₹286\n\n2. **Royal Corner 4**\n   Restaurant ID: R004\n   Cuisine: Biryani\n   City: Hyderabad\n   Rating: 4.1/5\n   Availability: Open\n   Matching dishes:\n   - Paneer Biryani — ₹286\n   - Egg Biryani (Regular) — ₹286\n   - Paneer Biryani (Special) — ₹343\n   - Hyderabadi Chicken Biryani (Combo) — ₹228\n   - Mutton Biryani (Large) — ₹228\n\n3. **Masala Point 100**\n   Restaurant ID: R100\n   Cuisine: Biryani\n   City: Hyderabad\n   Rating: 3.9/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Combo) — ₹286\n   - Paneer Biryani — ₹343\n   - Paneer Biryani (Special) — ₹286\n   - Veg Dum Biryani (Large) — ₹228\n   - Hyderabadi Chicken Biryani (Large) — ₹228\n\n4. **Urban Express 28**\n   Restaurant ID: R028\n   Cuisine: Biryani\n   City: Hyderabad\n   Rating: 3.6/5\n   Availability: Open\n   Matching dishes:\n   - Hyderabadi Chicken Biryani (Combo) — ₹409\n   - Hyderabadi Chicken Biryani — ₹409\n   - Veg Dum Biryani (Special) — ₹272\n   - Hyderabadi Chicken Biryani (Combo) — ₹272\n   - Egg Biryani (Large) — ₹272\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
       "pending_order": false
     },
     {
       "id": 23,
       "request": "jain food, gluten free",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 2.44,
+      "latency_seconds": 29.05,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Chaat Hub 1**\n   Restaurant ID: R001\n   Cuisine: South Indian\n   City: Bengaluru\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Combo) — ₹343\n   - Medu Vada — ₹286\n   - Medu Vada — ₹343\n   - Lemon Rice (Special) — ₹286\n   - Medu Vada (Regular) — ₹286\n\n2. **Biryani Express 31**\n   Restaurant ID: R031\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Rasmalai (Large) — ₹124\n   - Fruit Custard (Regular) — ₹156\n   - Peanut Chikki (Special) — ₹124\n   - Fruit Custard (Regular) — ₹124\n   - Fruit Custard (Combo) — ₹187\n\n3. **Tadka Cafe 73**\n   Restaurant ID: R073\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Paneer Butter Masala — ₹409\n   - Paneer Butter Masala (Special) — ₹409\n   - Jeera Rice (Large) — ₹341\n   - Paneer Butter Masala (Large) — ₹272\n   - Jeera Rice (Large) — ₹341\n\n4. **Sweet Corner 85**\n   Restaurant ID: R085\n   Cuisine: South Indian\n   City: Bengaluru\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Medu Vada — ₹341\n   - Idli Sambar — ₹409\n   - Medu Vada (Combo) — ₹272\n   - Idli Sambar (Regular) — ₹409\n   - Lemon Rice — ₹272\n\n5. **Chaat House 49**\n   Restaurant ID: R049\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 4.1/5\n   Availability: Open\n   Matching dishes:\n   - Paneer Butter Masala — ₹231\n   - Jeera Rice (Large) — ₹277\n   - Paneer Butter Masala (Regular) — ₹231\n   - Paneer Butter Masala (Special) — ₹277\n   - Jeera Rice (Large) — ₹184\n\n6. **Desi Cafe 55**\n   Restaurant ID: R055\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Fruit Custard — ₹100\n   - Peanut Chikki (Regular) — ₹100\n   - Peanut Chikki (Combo) — ₹100\n   - Fruit Custard (Special) — ₹100\n   - Rasmalai (Large) — ₹126\n\n7. **Dosa Junction 97**\n   Restaurant ID: R097\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Paneer Butter Masala (Large) — ₹286\n   - Paneer Butter Masala — ₹286\n   - Paneer Butter Masala (Combo) — ₹343\n   - Paneer Butter Masala (Regular) — ₹228\n   - Jeera Rice (Special) — ₹286\n\n8. **Spice Kitchen 79**\n   Restaurant ID: R079\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Fruit Custard (Large) — ₹223\n   - Rasmalai (Combo) — ₹148\n   - Rasmalai — ₹148\n   - Peanut Chikki (Regular) — ₹148\n   - Rasmalai — ₹186\n\n9. **Dosa Junction 7**\n   Restaurant ID: R007\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 3.6/5\n   Availability: Open\n   Matching dishes:\n   - Rasmalai (Large) — ₹223\n   - Rasmalai (Combo) — ₹148\n   - Fruit Custard — ₹148\n   - Peanut Chikki (Large) — ₹148\n   - Peanut Chikki (Regular) — ₹223\n\n10. **Dosa Co 25**\n   Restaurant ID: R025\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 3.6/5\n   Availability: Open\n   Matching dishes:\n   - Paneer Butter Masala (Regular) — ₹409\n   - Jeera Rice — ₹272\n   - Jeera Rice (Combo) — ₹341\n   - Paneer Butter Masala (Special) — ₹272\n   - Jeera Rice (Combo) — ₹272\n\n11. **Grill Co 43**\n   Restaurant ID: R043\n   Cuisine: North Indian\n   City: Bengaluru\n   Rating: 3.5/5\n   Availability: Open\n   Matching dishes:\n   - Jeera Rice — ₹343\n   - Jeera Rice (Large) — ₹228\n   - Paneer Butter Masala — ₹286\n   - Paneer Butter Masala (Regular) — ₹286\n   - Paneer Butter Masala (Combo) — ₹286\n\n12. **Green Cafe 103**\n   Restaurant ID: R103\n   Cuisine: Desserts\n   City: Bengaluru\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Rasmalai (Large) — ₹148\n   - Peanut Chikki — ₹186\n   - Fruit Custard (Regular) — ₹148\n   - Rasmalai (Regular) — ₹223\n   - Peanut Chikki (Combo) — ₹186\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 24,
       "request": "chinese food, I am allergic to soy",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 4.92,
+      "latency_seconds": 2.65,
       "tools_called": [
         "search_restaurants"
       ],
-      "reply": "Which city are you currently in so I can find Chinese restaurants near you?",
+      "reply": "I couldn't find matching dishes that exclude soy while meeting all your other filters. Try another city or relax one filter.",
       "pending_order": false
     },
     {
       "id": 25,
       "request": "make it two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 2.15,
+      "latency_seconds": 2.63,
       "tools_called": [
         "view_cart"
       ],
-      "reply": "Your cart is currently empty! Could you let me know which dish or restaurant you'd like to order from, and I'll gladly help you add two of them?",
+      "reply": "Your cart is currently empty! Would you like to search for some restaurants or add a dish first?",
       "pending_order": false
     },
     {
       "id": 26,
       "request": "egg fried rice please",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 3.18,
+      "latency_seconds": 9.07,
       "tools_called": [
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "It looks like I need a little more information! Could you please let me know your city so I can search for restaurants that serve egg fried rice?",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 27,
       "request": "a dessert under 150",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 2.54,
+      "latency_seconds": 14.17,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Dosa Cafe 21**\n   Restaurant ID: R021\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Pav Bhaji (Regular) — ₹92\n   - Vada Pav — ₹92\n   - Bhel Puri (Regular) — ₹138\n   - Dabeli (Regular) — ₹115\n   - Bhel Puri (Special) — ₹92\n\n2. **Chaat Corner 45**\n   Restaurant ID: R045\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Dabeli — ₹136\n   - Vada Pav (Large) — ₹136\n   - Vada Pav — ₹136\n   - Bhel Puri (Combo) — ₹136\n   - Dabeli (Large) — ₹136\n\n3. **Dragon Kitchen 69**\n   Restaurant ID: R069\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri — ₹143\n   - Pav Bhaji (Regular) — ₹114\n   - Dabeli (Regular) — ₹114\n   - Pav Bhaji — ₹114\n   - Pani Puri (Special) — ₹114\n\n4. **Sweet Co 111**\n   Restaurant ID: R111\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.9/5\n   Availability: Open\n   Matching dishes:\n   - Gulab Jamun (Combo) — ₹100\n   - Gulab Jamun (Large) — ₹126\n   - Fruit Custard (Large) — ₹126\n   - Fruit Custard (Large) — ₹100\n   - Gulab Jamun (Combo) — ₹100\n\n5. **Biryani Express 93**\n   Restaurant ID: R093\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri (Special) — ₹92\n   - Bhel Puri (Large) — ₹138\n   - Vada Pav (Combo) — ₹92\n   - Pav Bhaji (Combo) — ₹92\n   - Pani Puri (Special) — ₹92\n\n6. **Dosa Co 87**\n   Restaurant ID: R087\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.5/5\n   Availability: Open\n   Matching dishes:\n   - Gulab Jamun (Large) — ₹100\n   - Peanut Chikki (Special) — ₹100\n   - Gulab Jamun (Special) — ₹100\n   - Peanut Chikki (Special) — ₹126\n   - Peanut Chikki (Special) — ₹100\n\n7. **Tiffin Darbar 63**\n   Restaurant ID: R063\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.3/5\n   Availability: Open\n   Matching dishes:\n   - Fruit Custard — ₹124\n   - Fruit Custard (Special) — ₹124\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 28,
       "request": "a vegetarian dinner without dairy under 350",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 10.97,
+      "latency_seconds": 27.7,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 29,
       "request": "chicken biryani for two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 10.18,
+      "latency_seconds": 7.19,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 30,
       "request": "jain food, gluten free",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 6.49,
-      "tools_called": [],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "latency_seconds": 27.89,
+      "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 31,
       "request": "chinese food, I am allergic to soy",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 6.47,
-      "tools_called": [],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "latency_seconds": 14.77,
+      "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 32,
       "request": "make it two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 3.9,
+      "latency_seconds": 2.31,
       "tools_called": [
         "view_cart"
       ],
-      "reply": "Your cart is currently empty, so I'm not sure which item you'd like two of! \n\nCould you let me know which restaurant or dish you'd like to order?",
+      "reply": "Your cart is currently empty! Could you let me know what dish you'd like to order?",
       "pending_order": false
     },
     {
       "id": 33,
       "request": "egg fried rice please",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 7.16,
+      "latency_seconds": 8.29,
       "tools_called": [
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Could you please let me know your city so I can find egg fried rice for you?",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 34,
       "request": "a dessert under 150",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 7.17,
+      "latency_seconds": 12.67,
       "tools_called": [
-        "search_restaurants",
-        "search_restaurants",
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Spice Point 50**\n   Restaurant ID: R050\n   Cuisine: Street Food\n   City: Mumbai\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri — ₹136\n   - Pav Bhaji — ₹136\n   - Pani Puri (Special) — ₹136\n   - Pav Bhaji (Large) — ₹136\n   - Pani Puri (Large) — ₹136\n\n2. **Dosa Cafe 8**\n   Restaurant ID: R008\n   Cuisine: Street Food\n   City: Mumbai\n   Rating: 4.2/5\n   Availability: Open\n   Matching dishes:\n   - Dabeli (Regular) — ₹143\n   - Dabeli — ₹143\n   - Pav Bhaji (Combo) — ₹143\n   - Pav Bhaji (Large) — ₹143\n   - Bhel Puri — ₹143\n\n3. **Dosa Cafe 21**\n   Restaurant ID: R021\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.7/5\n   Availability: Open\n   Matching dishes:\n   - Pav Bhaji (Regular) — ₹92\n   - Vada Pav — ₹92\n   - Bhel Puri (Regular) — ₹138\n   - Dabeli (Regular) — ₹115\n   - Bhel Puri (Special) — ₹92\n\n4. **Chaat Corner 45**\n   Restaurant ID: R045\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Dabeli — ₹136\n   - Vada Pav (Large) — ₹136\n   - Vada Pav — ₹136\n   - Bhel Puri (Combo) — ₹136\n   - Dabeli (Large) — ₹136\n\n5. **Dragon Kitchen 69**\n   Restaurant ID: R069\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri — ₹143\n   - Pav Bhaji (Regular) — ₹114\n   - Dabeli (Regular) — ₹114\n   - Pav Bhaji — ₹114\n   - Pani Puri (Special) — ₹114\n\n6. **Sweet Co 111**\n   Restaurant ID: R111\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.9/5\n   Availability: Open\n   Matching dishes:\n   - Gulab Jamun (Combo) — ₹100\n   - Gulab Jamun (Large) — ₹126\n   - Fruit Custard (Large) — ₹126\n   - Fruit Custard (Large) — ₹100\n   - Gulab Jamun (Combo) — ₹100\n\n7. **Biryani Express 93**\n   Restaurant ID: R093\n   Cuisine: Street Food\n   City: Delhi\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Pani Puri (Special) — ₹92\n   - Bhel Puri (Large) — ₹138\n   - Vada Pav (Combo) — ₹92\n   - Pav Bhaji (Combo) — ₹92\n   - Pani Puri (Special) — ₹92\n\n8. **Dosa Co 87**\n   Restaurant ID: R087\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.5/5\n   Availability: Open\n   Matching dishes:\n   - Gulab Jamun (Large) — ₹100\n   - Peanut Chikki (Special) — ₹100\n   - Gulab Jamun (Special) — ₹100\n   - Peanut Chikki (Special) — ₹126\n   - Peanut Chikki (Special) — ₹100\n\n9. **Tiffin Darbar 63**\n   Restaurant ID: R063\n   Cuisine: Desserts\n   City: Delhi\n   Rating: 3.3/5\n   Availability: Open\n   Matching dishes:\n   - Fruit Custard — ₹124\n   - Fruit Custard (Special) — ₹124\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 35,
       "request": "a vegetarian dinner without dairy under 350",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 3.12,
+      "latency_seconds": 18.32,
       "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Masala Cafe 68**\n   Restaurant ID: R068\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani — ₹231\n   - Veg Dum Biryani (Combo) — ₹184\n   - Veg Dum Biryani (Large) — ₹184\n   - Veg Dum Biryani (Regular) — ₹231\n   - Veg Dum Biryani (Large) — ₹231\n\n2. **Desi Kitchen 74**\n   Restaurant ID: R074\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Mysore Masala Dosa (Large) — ₹272\n   - Rava Upma (Combo) — ₹341\n   - Rava Upma — ₹341\n   - Idli Sambar (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n\n3. **Chaat Darbar 92**\n   Restaurant ID: R092\n   Cuisine: Chinese\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Veg Manchurian (Regular) — ₹228\n   - Veg Hakka Noodles — ₹228\n   - Veg Manchurian — ₹228\n   - Schezwan Fried Rice (Regular) — ₹286\n   - Veg Hakka Noodles — ₹228\n\n4. **Spice Point 50**\n   Restaurant ID: R050\n   Cuisine: Street Food\n   City: Mumbai\n   Rating: 4.4/5\n   Availability: Open\n   Matching dishes:\n   - Dabeli — ₹204\n   - Pani Puri — ₹136\n   - Dabeli — ₹204\n   - Dabeli (Combo) — ₹170\n   - Bhel Puri (Combo) — ₹170\n\n5. **Dosa Cafe 8**\n   Restaurant ID: R008\n   Cuisine: Street Food\n   City: Mumbai\n   Rating: 4.2/5\n   Availability: Open\n   Matching dishes:\n   - Vada Pav (Special) — ₹171\n   - Dabeli (Large) — ₹171\n   - Pani Puri (Regular) — ₹171\n   - Dabeli (Regular) — ₹143\n   - Dabeli — ₹143\n\n6. **Tiffin Co 116**\n   Restaurant ID: R116\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 4.2/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Combo) — ₹228\n   - Veg Dum Biryani (Combo) — ₹286\n   - Veg Dum Biryani (Regular) — ₹228\n   - Veg Dum Biryani (Combo) — ₹228\n\n7. **Dosa Point 38**\n   Restaurant ID: R038\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Quinoa Salad (Special) — ₹270\n   - Millet Khichdi (Combo) — ₹270\n   - Millet Khichdi (Regular) — ₹338\n   - Millet Khichdi (Special) — ₹270\n   - Quinoa Salad (Large) — ₹270\n\n8. **Urban Darbar 110**\n   Restaurant ID: R110\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi — ₹338\n   - Quinoa Salad (Combo) — ₹270\n   - Millet Khichdi (Large) — ₹338\n   - Sprouts Chaat (Regular) — ₹338\n   - Millet Khichdi (Combo) — ₹270\n\n9. **Dosa Express 2**\n   Restaurant ID: R002\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Rava Upma (Large) — ₹272\n   - Mysore Masala Dosa (Regular) — ₹341\n   - Idli Sambar (Special) — ₹341\n   - Medu Vada — ₹341\n   - Idli Sambar — ₹272\n\n10. **Dosa Junction 98**\n   Restaurant ID: R098\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Masala Dosa (Large) — ₹231\n   - Idli Sambar (Large) — ₹184\n   - Idli Sambar (Combo) — ₹231\n   - Idli Sambar (Special) — ₹231\n   - Mysore Masala Dosa — ₹231\n\n11. **Urban Kitchen 14**\n   Restaurant ID: R014\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Large) — ₹218\n   - Quinoa Salad (Regular) — ₹273\n   - Quinoa Salad (Combo) — ₹273\n   - Millet Khichdi — ₹273\n   - Sprouts Chaat (Special) — ₹327\n\n12. **Green House 20**\n   Restaurant ID: R020\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Large) — ₹272\n   - Veg Dum Biryani (Regular) — ₹272\n\n13. **Dragon Point 62**\n   Restaurant ID: R062\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Combo) — ₹270\n   - Sprouts Chaat (Regular) — ₹270\n   - Sprouts Chaat (Large) — ₹270\n   - Sprouts Chaat (Special) — ₹270\n   - Quinoa Salad (Special) — ₹338\n\n14. **Chaat Corner 44**\n   Restaurant ID: R044\n   Cuisine: Biryani\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Veg Dum Biryani (Combo) — ₹343\n   - Veg Dum Biryani — ₹343\n   - Veg Dum Biryani (Special) — ₹228\n   - Veg Dum Biryani — ₹286\n   - Veg Dum Biryani (Special) — ₹228\n\n15. **Tadka Co 86**\n   Restaurant ID: R086\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Special) — ₹322\n   - Millet Khichdi (Regular) — ₹322\n   - Quinoa Salad — ₹322\n   - Sprouts Chaat (Combo) — ₹322\n   - Millet Khichdi (Regular) — ₹322\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't find matching dishes that exclude dairy while meeting all your other filters. Try another city or relax one filter.",
       "pending_order": false
     },
     {
       "id": 36,
       "request": "chicken biryani for two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 3.03,
+      "latency_seconds": 4.1,
       "tools_called": [
         "search_restaurants"
       ],
-      "reply": "Could you please let me know your city so I can find the best chicken biryani spots near you?",
+      "reply": "Here are the restaurants matching your search:\n\n1. **Grill Darbar 108**\n   Restaurant ID: R108\n   Cuisine: Biryani\n   City: Chennai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Egg Biryani (Regular) — ₹286\n   - Hyderabadi Chicken Biryani (Large) — ₹228\n   - Paneer Biryani (Combo) — ₹343\n   - Veg Dum Biryani (Large) — ₹343\n   - Egg Biryani — ₹286\n\n2. **Masala House 60**\n   Restaurant ID: R060\n   Cuisine: Biryani\n   City: Chennai\n   Rating: 4.2/5\n   Availability: Open\n   Matching dishes:\n   - Paneer Biryani (Regular) — ₹231\n   - Veg Dum Biryani — ₹231\n   - Mutton Biryani (Large) — ₹277\n   - Hyderabadi Chicken Biryani (Special) — ₹231\n   - Paneer Biryani — ₹231\n\n3. **Sweet Kitchen 36**\n   Restaurant ID: R036\n   Cuisine: Biryani\n   City: Chennai\n   Rating: 3.5/5\n   Availability: Open\n   Matching dishes:\n   - Hyderabadi Chicken Biryani (Combo) — ₹228\n   - Veg Dum Biryani — ₹286\n   - Mutton Biryani (Regular) — ₹286\n   - Veg Dum Biryani (Combo) — ₹343\n   - Hyderabadi Chicken Biryani (Large) — ₹343\n\n4. **Tadka Point 84**\n   Restaurant ID: R084\n   Cuisine: Biryani\n   City: Chennai\n   Rating: 3.5/5\n   Availability: Open\n   Matching dishes:\n   - Mutton Biryani (Regular) — ₹231\n   - Mutton Biryani (Regular) — ₹184\n   - Veg Dum Biryani (Regular) — ₹231\n   - Paneer Biryani (Combo) — ₹277\n   - Egg Biryani — ₹184\n\n5. **Desi House 12**\n   Restaurant ID: R012\n   Cuisine: Biryani\n   City: Chennai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Egg Biryani (Large) — ₹272\n   - Hyderabadi Chicken Biryani — ₹409\n   - Paneer Biryani (Large) — ₹272\n   - Mutton Biryani (Large) — ₹272\n   - Egg Biryani (Special) — ₹341\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
       "pending_order": false
     },
     {
       "id": 37,
       "request": "jain food, gluten free",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 5.71,
+      "latency_seconds": 13.55,
       "tools_called": [
+        "search_restaurants",
         "search_restaurants",
         "search_restaurants"
       ],
-      "reply": "Here are the restaurants matching your search:\n\n1. **Desi Kitchen 74**\n   Restaurant ID: R074\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 4.6/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n   - Lemon Rice (Regular) — ₹272\n   - Idli Sambar (Large) — ₹341\n   - Medu Vada (Special) — ₹341\n\n2. **Dosa Point 38**\n   Restaurant ID: R038\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 4.0/5\n   Availability: Open\n   Matching dishes:\n   - Quinoa Salad (Special) — ₹270\n   - Millet Khichdi (Combo) — ₹270\n   - Quinoa Salad (Large) — ₹405\n   - Sprouts Chaat (Combo) — ₹405\n   - Millet Khichdi (Regular) — ₹338\n\n3. **Urban Darbar 110**\n   Restaurant ID: R110\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.8/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat — ₹405\n   - Millet Khichdi — ₹338\n   - Quinoa Salad (Combo) — ₹270\n   - Millet Khichdi (Large) — ₹338\n   - Sprouts Chaat (Regular) — ₹338\n\n4. **Dosa Express 2**\n   Restaurant ID: R002\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Special) — ₹341\n   - Medu Vada — ₹341\n   - Idli Sambar — ₹272\n   - Lemon Rice (Large) — ₹341\n   - Lemon Rice — ₹272\n\n5. **Dosa Junction 98**\n   Restaurant ID: R098\n   Cuisine: South Indian\n   City: Mumbai\n   Rating: 3.7/5\n   Availability: Open\n   Matching dishes:\n   - Idli Sambar (Large) — ₹184\n   - Idli Sambar (Combo) — ₹231\n   - Idli Sambar (Special) — ₹231\n   - Idli Sambar — ₹184\n   - Medu Vada (Special) — ₹184\n\n6. **Urban Kitchen 14**\n   Restaurant ID: R014\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Large) — ₹218\n   - Quinoa Salad (Regular) — ₹273\n   - Quinoa Salad (Combo) — ₹273\n   - Millet Khichdi — ₹273\n   - Sprouts Chaat (Special) — ₹327\n\n7. **Dragon Point 62**\n   Restaurant ID: R062\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.4/5\n   Availability: Open\n   Matching dishes:\n   - Millet Khichdi (Combo) — ₹405\n   - Millet Khichdi (Combo) — ₹270\n   - Millet Khichdi (Combo) — ₹405\n   - Quinoa Salad (Special) — ₹405\n   - Sprouts Chaat (Regular) — ₹270\n\n8. **Tadka Co 86**\n   Restaurant ID: R086\n   Cuisine: Healthy\n   City: Mumbai\n   Rating: 3.2/5\n   Availability: Open\n   Matching dishes:\n   - Sprouts Chaat (Special) — ₹483\n   - Sprouts Chaat (Combo) — ₹403\n   - Quinoa Salad (Large) — ₹483\n   - Millet Khichdi (Special) — ₹322\n   - Quinoa Salad (Special) — ₹403\n\nTell me which restaurant you'd like to explore, and I can show you its menu.",
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     },
     {
       "id": 38,
       "request": "chinese food, I am allergic to soy",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 6.53,
-      "tools_called": [],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "latency_seconds": 156.73,
+      "tools_called": [
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "reply": "I couldn't complete all the steps. Please send your request again.",
       "pending_order": false
     },
     {
       "id": 39,
       "request": "make it two",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 8.11,
+      "latency_seconds": 2.35,
       "tools_called": [
         "view_cart"
       ],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "reply": "Your cart is currently empty, so I'm not sure what you'd like to double! \n\nWould you like to search for some restaurants or add a specific dish to your cart first?",
       "pending_order": false
     },
     {
       "id": 40,
       "request": "egg fried rice please",
       "status": "HTTP_SUCCESS",
-      "latency_seconds": 6.54,
-      "tools_called": [],
-      "reply": "Sorry, I couldn't complete that request. Please try again.",
+      "latency_seconds": 8.69,
+      "tools_called": [
+        "search_restaurants",
+        "search_restaurants"
+      ],
+      "reply": "I couldn't find restaurants matching all your filters. Please try changing your budget, city or dietary preference.",
       "pending_order": false
     }
   ],
