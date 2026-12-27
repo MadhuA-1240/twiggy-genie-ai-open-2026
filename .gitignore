@@ -24,3 +24,4 @@ frontend/src/Landing-backup.jsx
 # Unnecessary starter assets
 frontend/src/assets/react.svg
 frontend/src/assets/vite.svg
+.vercel
