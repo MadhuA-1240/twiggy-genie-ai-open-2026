@@ -123,7 +123,7 @@ def validate_diet(diet: str):
 def normalize_allergen(value):
     """
     Normalize common allergen label variations.
-    Do not infer allergens from dish names or ingredients.
+    Never infer allergens from dish names or ingredients.
     """
 
     if not isinstance(value, str):
@@ -148,9 +148,8 @@ def get_allergen_set(values):
     """
     Return normalized allergen labels.
 
-    Empty or missing dish allergen data remains empty.
-    An empty set is treated as UNKNOWN when the user has
-    an allergen restriction.
+    Missing allergen data remains unknown.
+    An empty set is never treated as proof of safety.
     """
 
     if not values:
@@ -179,35 +178,53 @@ def get_dish_allergens(dish: Dish):
 
 def check_allergen_constraints(dish: Dish, user: User):
     """
-    Fail closed when the user has allergen restrictions.
+    Strict fail-closed allergen verification.
 
-    1. Matching allergen: block.
-    2. Missing allergen information: block.
-    3. Known labels with no matching allergen: allow through
-       this metadata check only.
+    When a user has allergen restrictions:
 
-    This does not guarantee absence of cross-contamination.
+    1. Dish must have independently verified allergen information.
+    2. Dish must have non-empty allergen metadata.
+    3. Any matching allergen blocks the dish.
+    4. Only verified metadata with no matching labels passes
+       this metadata check.
+
+    Verification must include restaurant-confirmed allergen
+    and relevant cross-contact information.
+
+    This check does not independently guarantee food safety.
     """
 
     user_allergens = get_user_allergens(user)
 
-    # No profile allergen restrictions: retain normal behavior.
+    # Preserve normal behavior when the user has no restrictions.
     if not user_allergens:
         return
 
+    # Fail closed if the dish has not been independently verified.
+    # Missing or None verification values are treated as unverified.
+    if getattr(dish, "allergen_info_verified", False) is not True:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "message": (
+                    "This dish cannot be recommended or ordered because "
+                    "the restaurant has not independently confirmed its "
+                    "allergen and relevant cross-contact information."
+                ),
+                "reason": "allergen_information_unverified"
+            }
+        )
+
     dish_allergens = get_dish_allergens(dish)
 
-    # Unknown allergen data must not be treated as safe.
+    # Verified status without allergen labels is not sufficient.
     if not dish_allergens:
         raise HTTPException(
             status_code=403,
             detail={
                 "message": (
-                    "This dish cannot be recommended or ordered "
-                    "because its allergen information is missing. "
-                    "Please choose a dish with available allergen "
-                    "information or confirm ingredients directly "
-                    "with the restaurant."
+                    "This dish cannot be recommended or ordered because "
+                    "its verified allergen information is unavailable."
                 ),
                 "reason": "allergen_information_unavailable"
             }
@@ -641,10 +658,15 @@ def search_restaurants(
             dish_allergens = get_dish_allergens(dish)
 
             if user_allergens:
-                # Unknown allergen information is not considered safe.
+                # Unverified information must never pass search filtering.
+                if getattr(dish, "allergen_info_verified", False) is not True:
+                    continue
+
+                # Missing allergen labels must never pass filtering.
                 if not dish_allergens:
                     continue
 
+                # Known allergen conflicts must be excluded.
                 if user_allergens.intersection(dish_allergens):
                     continue
 
@@ -709,6 +731,9 @@ def search_restaurants(
                     "jain_friendly": d.jain_friendly,
                     "spice_level": d.spice_level,
                     "allergens": d.allergens,
+                    "allergen_info_verified": (
+                        getattr(d, "allergen_info_verified", False) is True
+                    ),
                     "rating": d.rating,
                     "prep_minutes": d.prep_minutes
                 }
@@ -779,6 +804,9 @@ def get_menu(
                 "jain_friendly": d.jain_friendly,
                 "spice_level": d.spice_level,
                 "allergens": d.allergens,
+                "allergen_info_verified": (
+                    getattr(d, "allergen_info_verified", False) is True
+                ),
                 "rating": d.rating,
                 "prep_minutes": d.prep_minutes
             }
@@ -864,7 +892,11 @@ def view_cart(
             ),
             "price": dish.price,
             "quantity": ci.quantity,
-            "subtotal": subtotal
+            "subtotal": subtotal,
+            "allergens": dish.allergens,
+            "allergen_info_verified": (
+                getattr(dish, "allergen_info_verified", False) is True
+            )
         })
 
     return {
@@ -1091,6 +1123,7 @@ def preview_order(
                 detail="Dish not found"
             )
 
+        # Recheck all constraints before order preview.
         check_dish_constraints(dish, current_user)
 
         if restaurant_id is None:
@@ -1228,6 +1261,7 @@ def place_order(
                 detail="Dish no longer exists"
             )
 
+        # Recheck allergen and diet constraints immediately before ordering.
         check_dish_constraints(dish, current_user)
 
         if restaurant_id is None:

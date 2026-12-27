@@ -1,3 +1,4 @@
+
 import ssl
 import os
 from pathlib import Path
@@ -11,7 +12,9 @@ from sqlalchemy import (
     Boolean,
     ForeignKey,
     JSON,
-    DateTime
+    DateTime,
+    text,
+    inspect
 )
 from sqlalchemy.orm import (
     DeclarativeBase,
@@ -20,7 +23,12 @@ from sqlalchemy.orm import (
     Mapped
 )
 from sqlalchemy.engine import make_url
-# Database configuration
+
+
+# --------------------------------------------------
+# DATABASE CONFIGURATION
+# --------------------------------------------------
+
 BASE_DIR = Path(__file__).resolve().parent
 DATABASE_FILE = BASE_DIR / "twiggy.db"
 
@@ -40,8 +48,6 @@ if DATABASE_URL:
             1
         )
 
-
-
     ssl_context = ssl.create_default_context()
     db_url = make_url(DATABASE_URL).set(query={})
 
@@ -52,10 +58,12 @@ if DATABASE_URL:
     )
 else:
     DATABASE_URL = f"sqlite:///{DATABASE_FILE.as_posix()}"
+
     engine = create_engine(
         DATABASE_URL,
         connect_args={"check_same_thread": False}
     )
+
 
 SessionLocal = sessionmaker(
     autocommit=False,
@@ -64,11 +72,18 @@ SessionLocal = sessionmaker(
 )
 
 
+# --------------------------------------------------
+# BASE MODEL
+# --------------------------------------------------
+
 class Base(DeclarativeBase):
     pass
 
 
+# --------------------------------------------------
 # RESTAURANTS
+# --------------------------------------------------
+
 class Restaurant(Base):
     __tablename__ = "restaurants"
 
@@ -85,109 +100,262 @@ class Restaurant(Base):
     price_band: Mapped[int] = mapped_column(Integer)
 
 
+# --------------------------------------------------
 # DISHES
+# --------------------------------------------------
+
 class Dish(Base):
     __tablename__ = "dishes"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
+    id: Mapped[str] = mapped_column(
+        String,
+        primary_key=True
+    )
+
     restaurant_id: Mapped[str] = mapped_column(
         ForeignKey("restaurants.id")
     )
+
     name: Mapped[str] = mapped_column(String)
     veg_type: Mapped[str] = mapped_column(String)
     jain_friendly: Mapped[bool] = mapped_column(Boolean)
     spice_level: Mapped[int] = mapped_column(Integer)
+
     allergens: Mapped[list] = mapped_column(JSON)
+
+    # Must only be set to True after allergen information,
+    # including relevant cross-contact information, is
+    # independently confirmed with the restaurant.
+    # Existing dishes default to False.
+    allergen_info_verified: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false")
+    )
+
     price: Mapped[int] = mapped_column(Integer)
     prep_minutes: Mapped[int] = mapped_column(Integer)
     rating: Mapped[float] = mapped_column(Float)
 
 
+# --------------------------------------------------
 # USERS
+# --------------------------------------------------
+
 class User(Base):
     __tablename__ = "users"
 
     id: Mapped[str] = mapped_column(String, primary_key=True)
-    name: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    name: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True
+    )
+
     email: Mapped[str | None] = mapped_column(
-        String, unique=True, nullable=True
+        String,
+        unique=True,
+        nullable=True
     )
+
     password_hash: Mapped[str | None] = mapped_column(
-        String, nullable=True
+        String,
+        nullable=True
     )
+
     token: Mapped[str] = mapped_column(
-        String, unique=True, nullable=False
+        String,
+        unique=True,
+        nullable=False
     )
+
     city: Mapped[str] = mapped_column(String)
     diet: Mapped[str] = mapped_column(String)
     allergens: Mapped[list] = mapped_column(JSON)
     default_budget: Mapped[int] = mapped_column(Integer)
-    address: Mapped[str | None] = mapped_column(String, nullable=True)
+
+    address: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True
+    )
 
 
+# --------------------------------------------------
 # CARTS
+# --------------------------------------------------
+
 class Cart(Base):
     __tablename__ = "carts"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    status: Mapped[str] = mapped_column(String, default="ACTIVE")
+    id: Mapped[str] = mapped_column(
+        String,
+        primary_key=True
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id")
+    )
+
+    status: Mapped[str] = mapped_column(
+        String,
+        default="ACTIVE"
+    )
 
 
 class CartItem(Base):
     __tablename__ = "cart_items"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    cart_id: Mapped[str] = mapped_column(ForeignKey("carts.id"))
-    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
-    quantity: Mapped[int] = mapped_column(Integer, default=1)
+    id: Mapped[str] = mapped_column(
+        String,
+        primary_key=True
+    )
+
+    cart_id: Mapped[str] = mapped_column(
+        ForeignKey("carts.id")
+    )
+
+    dish_id: Mapped[str] = mapped_column(
+        ForeignKey("dishes.id")
+    )
+
+    quantity: Mapped[int] = mapped_column(
+        Integer,
+        default=1
+    )
 
 
+# --------------------------------------------------
 # ORDER CONFIRMATIONS
+# --------------------------------------------------
+
 class OrderConfirmation(Base):
     __tablename__ = "order_confirmations"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    cart_id: Mapped[str] = mapped_column(ForeignKey("carts.id"))
-    confirmation_id: Mapped[str] = mapped_column(
-        String, unique=True, nullable=False
+    id: Mapped[str] = mapped_column(
+        String,
+        primary_key=True
     )
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id")
+    )
+
+    cart_id: Mapped[str] = mapped_column(
+        ForeignKey("carts.id")
+    )
+
+    confirmation_id: Mapped[str] = mapped_column(
+        String,
+        unique=True,
+        nullable=False
+    )
+
     total: Mapped[int] = mapped_column(Integer)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
-    status: Mapped[str] = mapped_column(String, default="PENDING")
+
+    status: Mapped[str] = mapped_column(
+        String,
+        default="PENDING"
+    )
 
 
+# --------------------------------------------------
 # ORDERS
+# --------------------------------------------------
+
 class Order(Base):
     __tablename__ = "orders"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
+    id: Mapped[str] = mapped_column(
+        String,
+        primary_key=True
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id")
+    )
+
     restaurant_id: Mapped[str] = mapped_column(
         ForeignKey("restaurants.id")
     )
-    status: Mapped[str] = mapped_column(String, default="PLACED")
-    total: Mapped[int] = mapped_column(Integer)
-    delivery_address: Mapped[str | None] = mapped_column(
-        String, nullable=True
+
+    status: Mapped[str] = mapped_column(
+        String,
+        default="PLACED"
     )
+
+    total: Mapped[int] = mapped_column(Integer)
+
+    delivery_address: Mapped[str | None] = mapped_column(
+        String,
+        nullable=True
+    )
+
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow
+        DateTime,
+        default=datetime.utcnow
     )
 
 
 class OrderItem(Base):
     __tablename__ = "order_items"
 
-    id: Mapped[str] = mapped_column(String, primary_key=True)
-    order_id: Mapped[str] = mapped_column(ForeignKey("orders.id"))
-    dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"))
+    id: Mapped[str] = mapped_column(
+        String,
+        primary_key=True
+    )
+
+    order_id: Mapped[str] = mapped_column(
+        ForeignKey("orders.id")
+    )
+
+    dish_id: Mapped[str] = mapped_column(
+        ForeignKey("dishes.id")
+    )
+
     dish_name: Mapped[str] = mapped_column(String)
     price: Mapped[int] = mapped_column(Integer)
     quantity: Mapped[int] = mapped_column(Integer)
 
 
-# CREATE TABLES
+# --------------------------------------------------
+# DATABASE MIGRATION
+# --------------------------------------------------
+
+def migrate_database():
+    """
+    Safely add allergen_info_verified to existing databases.
+
+    Existing records receive FALSE.
+    No existing dish is automatically marked verified.
+    """
+
+    inspector = inspect(engine)
+
+    if "dishes" not in inspector.get_table_names():
+        return
+
+    columns = {
+        column["name"]
+        for column in inspector.get_columns("dishes")
+    }
+
+    if "allergen_info_verified" not in columns:
+        with engine.begin() as connection:
+            connection.execute(
+                text(
+                    "ALTER TABLE dishes "
+                    "ADD COLUMN allergen_info_verified "
+                    "BOOLEAN NOT NULL DEFAULT FALSE"
+                )
+            )
+
+
+# --------------------------------------------------
+# CREATE TABLES AND RUN MIGRATION
+# --------------------------------------------------
+
 def create_tables():
     Base.metadata.create_all(bind=engine)
+    migrate_database()
