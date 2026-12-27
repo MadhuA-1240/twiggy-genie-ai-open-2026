@@ -8,7 +8,17 @@ from math import radians, sin, cos, sqrt, atan2
 from datetime import datetime, timedelta
 import uuid
 import os
+import json
 from dotenv import load_dotenv
+from cart_switch import replace_cart
+from order_workflow import order_fingerprint, snapshot_matches
+from food_filters import (
+    dish_matches, diet_allows, allergens_allow, merge_contexts, context_allows,
+    conversation_restrictions,
+    preview_context,
+    resolve_clarification,
+    filter_menu_dishes,
+)
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 
@@ -87,14 +97,31 @@ class EvalTokenRequest(BaseModel):
     budget: int = Field(default=500, ge=1)
 
 
+class PreferencesRequest(BaseModel):
+    city: str = Field(min_length=2, max_length=100)
+    diet: str
+    allergens: list[str] = Field(default_factory=list)
+    default_budget: int = Field(default=500, ge=1)
+
+
 class AddToCartRequest(BaseModel):
     dish_id: str
     quantity: int = Field(default=1, ge=1, le=20)
+    restriction_context: dict | None = None
+    replace_existing: bool = False
+
+
+class PreviewOrderRequest(BaseModel):
+    restriction_context: dict | None = None
+    confirm_missing_restrictions: bool = False
+    context_complete: bool = False
 
 
 class PlaceOrderRequest(BaseModel):
     confirmation_id: str
     confirm_over_budget: bool = False
+    restriction_context: dict | None = None
+    confirm_order: bool = False
 
 
 # --------------------------------------------------
@@ -231,6 +258,8 @@ def check_allergen_constraints(dish: Dish, user: User):
         )
 
     conflicts = user_allergens.intersection(dish_allergens)
+    if not conflicts and not allergens_allow(dish.allergens, True, user_allergens):
+        conflicts = user_allergens
 
     if conflicts:
         raise HTTPException(
@@ -290,6 +319,25 @@ def get_my_profile(
         "allergens": current_user.allergens,
         "default_budget": current_user.default_budget
     }
+
+
+@app.patch("/api/auth/preferences")
+def update_preferences(request: PreferencesRequest,
+                       current_user: User = Depends(get_current_user),
+                       db: Session = Depends(get_db)):
+    diet = validate_diet(request.diet)
+    city = request.city.strip()
+    if len(city) < 2:
+        raise HTTPException(status_code=422, detail="Enter a valid city.")
+    current_user.city = city
+    current_user.diet = diet
+    current_user.allergens = sorted({normalize_allergen(a) for a in request.allergens
+                                     if normalize_allergen(a)})
+    current_user.default_budget = request.default_budget
+    db.commit()
+    return {"id": current_user.id, "name": current_user.name, "email": current_user.email,
+            "city": current_user.city, "diet": current_user.diet,
+            "allergens": current_user.allergens, "default_budget": current_user.default_budget}
 
 
 # --------------------------------------------------
@@ -594,6 +642,21 @@ def check_dish_constraints(dish: Dish, user: User):
     check_allergen_constraints(dish, user)
 
 
+def checked_context(context):
+    try:
+        return merge_contexts(context)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+
+
+def check_context_constraints(dish, context):
+    if not context_allows(dish, context):
+        raise HTTPException(
+            status_code=403,
+            detail="Dish does not meet the supplied dietary restrictions or verified allergen requirements."
+        )
+
+
 # --------------------------------------------------
 # RESTAURANT SEARCH
 # --------------------------------------------------
@@ -608,9 +671,14 @@ def search_restaurants(
     max_eta: int | None = Query(None, ge=1),
     customer_lat: float | None = None,
     customer_lng: float | None = None,
+    dish_name: str | None = None,
+    exclude_allergens: list[str] | None = Query(None),
+    requested_diet: str | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    if max_eta is not None and (customer_lat is None or customer_lng is None):
+        return {"count": 0, "restaurants": [], "unavailable_reason": "delivery_location_required"}
     diet = (current_user.diet or "").lower()
     user_allergens = get_user_allergens(current_user)
 
@@ -643,6 +711,13 @@ def search_restaurants(
         for dish in dishes:
             dish_type = (dish.veg_type or "").lower()
 
+            if dish_name and not dish_matches(dish.name, dish_name):
+                continue
+            if requested_diet and not diet_allows(dish.veg_type, dish.jain_friendly, requested_diet):
+                continue
+            if not allergens_allow(dish.allergens, getattr(dish, "allergen_info_verified", False), exclude_allergens):
+                continue
+
             if diet in {"veg", "jain"} and dish_type != "veg":
                 continue
 
@@ -667,7 +742,7 @@ def search_restaurants(
                     continue
 
                 # Known allergen conflicts must be excluded.
-                if user_allergens.intersection(dish_allergens):
+                if not allergens_allow(dish.allergens, True, user_allergens):
                     continue
 
             if max_price is not None and dish.price > max_price:
@@ -698,10 +773,16 @@ def search_restaurants(
                 restaurant.lat,
                 restaurant.lng
             )
-
-            eta = matching_dishes[0].prep_minutes + round(
-                (distance_km / 20) * 60
-            )
+            travel_minutes = round((distance_km / 20) * 60)
+            if max_eta is not None:
+                matching_dishes = [
+                    dish for dish in matching_dishes
+                    if dish.prep_minutes is not None and dish.prep_minutes + travel_minutes <= max_eta
+                ]
+                if not matching_dishes:
+                    continue
+            if matching_dishes[0].prep_minutes is not None:
+                eta = matching_dishes[0].prep_minutes + travel_minutes
 
         if max_eta is not None and (
             eta is None or eta > max_eta
@@ -736,6 +817,10 @@ def search_restaurants(
                     ),
                     "rating": d.rating,
                     "prep_minutes": d.prep_minutes
+                    ,"estimated_eta_minutes": (
+                        d.prep_minutes + round((distance_km / 20) * 60)
+                        if distance_km is not None and d.prep_minutes is not None else None
+                    )
                 }
                 for d in matching_dishes[:5]
             ]
@@ -759,9 +844,16 @@ def search_restaurants(
 @app.get("/api/restaurants/{restaurant_id}/menu")
 def get_menu(
     restaurant_id: str,
+    restriction_context: str | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
+    try:
+        context = checked_context(json.loads(restriction_context)) if restriction_context else None
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=422, detail="Invalid restriction context.")
+    if context and context.get("unresolved"):
+        raise HTTPException(status_code=422, detail="Clarify unresolved restrictions first.")
     restaurant = db.query(Restaurant).filter(
         Restaurant.id == restaurant_id
     ).first()
@@ -776,14 +868,14 @@ def get_menu(
         Dish.restaurant_id == restaurant_id
     ).order_by(Dish.rating.desc()).all()
 
-    allowed_dishes = []
-
-    for dish in all_dishes:
+    def profile_allows(dish):
         try:
             check_dish_constraints(dish, current_user)
-            allowed_dishes.append(dish)
+            return True
         except HTTPException:
-            continue
+            return False
+
+    allowed_dishes = filter_menu_dishes(all_dishes, profile_allows, context)
 
     return {
         "restaurant": {
@@ -928,17 +1020,32 @@ def add_to_cart(
             detail="Dish not found"
         )
 
-    check_dish_constraints(dish, current_user)
+    context = checked_context(request.restriction_context)
 
     restaurant = db.query(Restaurant).filter(
         Restaurant.id == dish.restaurant_id
     ).first()
 
-    if not restaurant or not restaurant.is_open:
-        raise HTTPException(
-            status_code=400,
-            detail="Restaurant is currently closed"
+    def validate_dish():
+        check_dish_constraints(dish, current_user)
+        check_context_constraints(dish, context)
+        if not restaurant or not restaurant.is_open:
+            raise HTTPException(status_code=400, detail="Restaurant is currently closed")
+
+    if request.replace_existing:
+        previous = db.query(Cart).filter(
+            Cart.user_id == current_user.id, Cart.status == "ACTIVE"
+        ).first()
+        cart = replace_cart(
+            db, previous, validate_dish,
+            lambda: Cart(id=create_user_id(), user_id=current_user.id, status="ACTIVE"),
+            lambda new_cart: CartItem(id=create_user_id(), cart_id=new_cart.id,
+                                      dish_id=dish.id, quantity=request.quantity),
         )
+        return {"message": "Cart replaced successfully", "cart_id": cart.id,
+                "dish": dish.name, "quantity": request.quantity}
+
+    validate_dish()
 
     cart = get_or_create_cart(current_user, db)
 
@@ -950,6 +1057,10 @@ def add_to_cart(
         existing_dish = db.query(Dish).filter(
             Dish.id == item.dish_id
         ).first()
+
+        if existing_dish:
+            check_dish_constraints(existing_dish, current_user)
+            check_context_constraints(existing_dish, context)
 
         if (
             existing_dish
@@ -1083,9 +1194,19 @@ def clear_cart(
 
 @app.post("/api/orders/preview")
 def preview_order(
+    request: PreviewOrderRequest | None = None,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    request = request or PreviewOrderRequest()
+    context = checked_context(request.restriction_context)
+    try:
+        context = preview_context(context, request.context_complete, request.confirm_missing_restrictions)
+    except ValueError as error:
+        raise HTTPException(
+            status_code=409,
+            detail=str(error)
+        )
     cart = db.query(Cart).filter(
         Cart.user_id == current_user.id,
         Cart.status == "ACTIVE"
@@ -1125,6 +1246,7 @@ def preview_order(
 
         # Recheck all constraints before order preview.
         check_dish_constraints(dish, current_user)
+        check_context_constraints(dish, context)
 
         if restaurant_id is None:
             restaurant_id = dish.restaurant_id
@@ -1159,7 +1281,7 @@ def preview_order(
             "item_total": item_total
         })
 
-    confirmation_id = uuid.uuid4().hex
+    confirmation_id = uuid.uuid4().hex + "." + order_fingerprint(items, restaurant_id, context)
 
     confirmation = OrderConfirmation(
         id=create_user_id(),
@@ -1178,6 +1300,7 @@ def preview_order(
     return {
         "message": "Review your order and confirm before placing it.",
         "confirmation_id": confirmation.confirmation_id,
+        "restriction_context": context,
         "expires_at": confirmation.expires_at.isoformat(),
         "restaurant_id": restaurant_id,
         "restaurant_name": restaurant_name,
@@ -1203,6 +1326,12 @@ def place_order(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
+    if not request.confirm_order:
+        raise HTTPException(status_code=400, detail="Explicit order confirmation is required.")
+    context = checked_context(request.restriction_context)
+    # Omission is equivalent to an empty context only if the preview also used it.
+    if context is None:
+        context = merge_contexts({})
     confirmation = db.query(OrderConfirmation).filter(
         OrderConfirmation.confirmation_id == request.confirmation_id,
         OrderConfirmation.user_id == current_user.id,
@@ -1263,6 +1392,7 @@ def place_order(
 
         # Recheck allergen and diet constraints immediately before ordering.
         check_dish_constraints(dish, current_user)
+        check_context_constraints(dish, context)
 
         if restaurant_id is None:
             restaurant_id = dish.restaurant_id
@@ -1291,11 +1421,13 @@ def place_order(
             "quantity": ci.quantity
         })
 
-    if total != confirmation.total:
+    if total != confirmation.total or not snapshot_matches(
+        request.confirmation_id, order_items, restaurant_id, context
+    ):
         raise HTTPException(
             status_code=409,
             detail=(
-                "Cart changed after preview. "
+                "Cart or restrictions changed after preview. "
                 "Please preview the order again."
             )
         )
@@ -1489,13 +1621,32 @@ async def twiggy_chat(
 ):
     try:
         messages = payload.get("messages", [])
+        context = merge_contexts(
+            payload.get("restriction_context"), conversation_restrictions(messages)
+        )
+        latest = next((m.get("content", "") for m in reversed(messages)
+                       if isinstance(m, dict) and m.get("role") == "user"), "")
+        context = resolve_clarification(context, str(latest))
+        if context and context.get("unresolved"):
+            return {
+                "reply": "Please clarify these restrictions before continuing: "
+                         + ", ".join(context["unresolved"])
+                         + ". Reply with 'clarify <term> as <allergen>', using peanut, milk, dairy, "
+                           "gluten, soy, egg, shellfish, sesame, tree nut, fish or wheat.",
+                "restriction_context": context, "tool_events": [],
+                "recommendations": [], "pending_order": None,
+            }
 
         result = await run_genie_chat(
             token=current_user.token,
             messages=messages,
-            profile_city=current_user.city
+            profile_city=current_user.city,
+            profile_budget=current_user.default_budget,
+            restriction_context=context,
+            context_complete=payload.get("context_complete") is True
         )
 
+        result["restriction_context"] = context
         return result
 
     except HTTPException:

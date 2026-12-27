@@ -1,9 +1,11 @@
 ﻿import json
 import time
+import argparse
 import urllib.request
 import urllib.error
 from pathlib import Path
 from collections import Counter
+from evaluation_metrics import evaluate_intent, summarize
 
 BASE_URL = "http://127.0.0.1:8000"
 ROOT = Path(__file__).resolve().parent.parent
@@ -67,6 +69,7 @@ def main():
                 "reply": response.get("reply", ""),
                 "pending_order": bool(response.get("pending_order"))
             }
+            result["semantic_checks"] = evaluate_intent(intent, response)
 
         except urllib.error.HTTPError as error:
             result = {
@@ -105,6 +108,7 @@ def main():
         ),
         "tool_call_counts": dict(tool_counts),
         "results": results,
+        "semantic_check_counts": summarize(r.get("semantic_checks", {}) for r in results),
         "note": "HTTP success does not prove semantic task success. Review individual replies and constraint outcomes."
     }
 
@@ -121,5 +125,29 @@ def main():
     print(f"Average latency: {report['average_latency_seconds']} seconds")
     print(f"Report saved in: {OUTPUT_DIR}")
 
+def offline_report():
+    intents = json.loads(INTENTS_FILE.read_text(encoding="utf-8"))
+    saved = json.loads((OUTPUT_DIR / "evaluation_results.json").read_text(encoding="utf-8"))
+    by_id = {r.get("id"): r for r in saved.get("results", [])}
+    results = []
+    for intent in intents:
+        record = by_id.get(intent.get("id"), {})
+        checks = evaluate_intent(intent, record)
+        results.append({"id": intent.get("id"), "http_status": record.get("status", "MISSING"),
+                        "semantic_checks": checks})
+    return {"total_intents": len(results),
+            "http_status_counts": dict(Counter(r["http_status"] for r in results)),
+            "semantic_check_counts": summarize(r["semantic_checks"] for r in results),
+            "note": "Historical results lack structured recommendations and tool events. Unknown checks require fresh evidence.",
+            "results": results}
+
+
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Evaluate Twiggy responses.")
+    parser.add_argument("--live", action="store_true",
+                        help="Call the local API, create evaluation users and overwrite saved results.")
+    args = parser.parse_args()
+    if args.live:
+        main()
+    else:
+        print(json.dumps(offline_report(), indent=2, ensure_ascii=False))

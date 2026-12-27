@@ -11,6 +11,9 @@ from google import genai
 from google.genai import types
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+from food_filters import conversation_city, requested_dish, search_limits
+from cart_switch import RestrictionSession
+from recommendations import SearchCacheSession, merge_recommendations, finish_after_search
 
 
 # ==================================================
@@ -299,6 +302,7 @@ async def call_logged_tool(session, tool_name, arguments, tool_events):
     return result, safe_result
 
 
+
 # ==================================================
 # CONVERSATION HELPERS
 # ==================================================
@@ -381,32 +385,7 @@ KNOWN_CITIES = [
 
 
 def extract_city(messages):
-    text = get_combined_text(messages)
-
-    explicit = list(re.finditer(
-        r"\bCity\s*:\s*([A-Za-z ]+)",
-        text,
-        re.IGNORECASE,
-    ))
-
-    if explicit:
-        value = explicit[-1].group(1).strip()
-
-        for city in KNOWN_CITIES:
-            if value.casefold() == city.casefold():
-                return city
-
-    matches = []
-
-    for city in KNOWN_CITIES:
-        for match in re.finditer(
-            rf"\b{re.escape(city)}\b",
-            text,
-            re.I,
-        ):
-            matches.append((match.start(), city))
-
-    return max(matches, default=(0, None))[1]
+    return conversation_city(messages)
 
 
 def extract_restaurant_records(payload):
@@ -462,21 +441,12 @@ def parse_explicit_search_constraints(message, current_arguments):
     ):
         args["veg_only"] = True
 
-    # Budget
-    budget_patterns = (
-        r"\bunder\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)",
-        r"\bbelow\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)",
-        r"\bless\s+than\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)",
-        r"\b(?:within|maximum|max(?:imum)?(?:\s+budget)?(?:\s+of)?)\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)",
-        r"(?:₹|rs\.?\s*)(\d+(?:\.\d+)?)\s*(?:or\s+less|and\s+below|max(?:imum)?)",
-    )
-
-    for pattern in budget_patterns:
-        match = re.search(pattern, text, re.I)
-
-        if match:
-            args["max_price"] = float(match.group(1))
-            break
+    # Budget and delivery time are separate constraints.
+    limits = search_limits(text)
+    if "max_eta" in limits and "max_price" not in limits:
+        if args.get("max_price") == limits["max_eta"]:
+            args.pop("max_price", None)
+    args.update(limits)
 
     # Minimum rating
     if re.search(
@@ -1575,75 +1545,15 @@ async def handle_clear_confirmation(
             "Your existing cart has not been cleared."
         )
 
-    clear_result, clear_response = await call_logged_tool(
-        session,
-        "clear_cart",
-        {},
-        tool_events,
-    )
-
-    if tool_failed(clear_result, clear_response):
-        return (
-            "I couldn't clear your cart. I have not attempted to add "
-            "the new dish."
-        )
-
-    verify_result, empty_cart = await call_logged_tool(
-        session,
-        "view_cart",
-        {},
-        tool_events,
-    )
-
-    if tool_failed(verify_result, empty_cart):
-        return (
-            "The clear request was sent, but I couldn't verify the cart. "
-            "I have not added the new dish. Please check your cart."
-        )
-
-    if cart_items(empty_cart):
-        return (
-            "Your cart still contains items, so I haven't added the new dish. "
-            "Please check your cart."
-        )
-
     dish = matches[0]
-
-    add_result, add_response = await call_logged_tool(
-        session,
-        "add_to_cart",
-        {
-            "dish_id": str(get_dish_id(dish)),
-            "quantity": pending["quantity"],
-        },
-        tool_events,
-    )
-
-    if tool_failed(add_result, add_response):
-        return (
-            "Your previous cart was cleared, but I couldn't add "
-            f"**{dish.get('name')}**. Please check your cart."
-        )
-
-    verify_add_result, final_cart = await call_logged_tool(
-        session,
-        "view_cart",
-        {},
-        tool_events,
-    )
-
-    if tool_failed(verify_add_result, final_cart):
-        return (
-            "The new dish was added, but I couldn't refresh the cart display. "
-            "Please check your cart. Your order has not been placed."
-        )
-
-    return (
-        "Your previous cart was cleared successfully.\n\n"
-        f"Added **{pending['quantity']} × {dish.get('name')}** "
-        f"from **{pending['restaurant_name']}** for ₹{dish.get('price')}.\n\n"
-        "I refreshed your cart to verify the update. Your order has NOT been placed."
-    )
+    result = await session.replace_confirmed_cart(get_dish_id(dish), pending["quantity"])
+    parsed = sanitize_data(parse_tool_result(result))
+    tool_events.append({"tool": "add_to_cart", "arguments": {
+        "dish_id": str(get_dish_id(dish)), "replace_existing": True
+    }, "result": parsed})
+    if tool_failed(result, parsed):
+        return "I couldn't confirm the replacement. Please check your cart before trying again."
+    return "Your cart was replaced successfully. Your order has not been placed."
 
 
 # ==================================================
@@ -1670,6 +1580,7 @@ def extract_confirmation(result):
 
     return {
         "confirmation_id": result.get("confirmation_id"),
+        "restriction_context": result.get("restriction_context"),
         "restaurant_name": result.get("restaurant_name"),
         "total": result.get("total"),
         "items": result.get("items"),
@@ -1680,67 +1591,11 @@ def extract_confirmation(result):
 
 
 def build_restaurant_reply(recommendations):
-    restaurants = []
-    seen = set()
-
-    for result in recommendations:
-        for restaurant in extract_restaurant_records(result):
-            rid = restaurant.get("id")
-
-            if rid and rid not in seen:
-                seen.add(rid)
-                restaurants.append(restaurant)
-
+    restaurants = merge_recommendations(recommendations)
     if not restaurants:
         return None
-
-    lines = [
-        "Here are the restaurants matching your search:",
-        "",
-    ]
-
-    for i, restaurant in enumerate(restaurants, 1):
-        lines.append(
-            f"{i}. **{restaurant.get('name', 'Restaurant')}**"
-        )
-
-        lines.append(f"   Restaurant ID: {restaurant.get('id')}")
-
-        for field, label in (
-            ("cuisine", "Cuisine"),
-            ("city", "City"),
-            ("rating", "Rating"),
-        ):
-            if restaurant.get(field) is not None:
-                suffix = "/5" if field == "rating" else ""
-                lines.append(
-                    f"   {label}: {restaurant[field]}{suffix}"
-                )
-
-        if isinstance(restaurant.get("is_open"), bool):
-            lines.append(
-                "   Availability: "
-                + ("Open" if restaurant["is_open"] else "Currently closed")
-            )
-
-        dishes = restaurant.get("matching_dishes") or []
-
-        if dishes:
-            lines.append("   Matching dishes:")
-
-            for dish in dishes[:5]:
-                lines.append(
-                    f"   - {dish.get('name')} — ₹{dish.get('price')}"
-                )
-
-        lines.append("")
-
-    lines.append(
-        "Tell me which restaurant you'd like to explore, "
-        "and I can show you its menu."
-    )
-
-    return "\n".join(lines)
+    count = len(restaurants[0]["restaurants"])
+    return f"Found {count} matching restaurant{'s' if count != 1 else ''}. Explore the recommendations below or ask for a menu."
 
 
 # ==================================================
@@ -1751,6 +1606,9 @@ async def run_genie_chat(
     token: str,
     messages: list,
     profile_city: str | None = None,
+    restriction_context: dict | None = None,
+    context_complete: bool = False,
+    profile_budget: int | None = None,
 ):
     if not token:
         raise ValueError("A valid user token is required.")
@@ -1779,6 +1637,10 @@ async def run_genie_chat(
                 await session.initialize()
 
                 mcp_response = await session.list_tools()
+                search_cache = SearchCacheSession(
+                    session, lambda result: not tool_failed(result, parse_tool_result(result))
+                )
+                session = RestrictionSession(search_cache, restriction_context, context_complete)
 
                 available_tools = [
                     tool
@@ -2004,29 +1866,42 @@ async def run_genie_chat(
                                         latest_message,
                                         arguments,
                                     )
+                                    limits = search_limits(latest_message)
+                                    if "max_price" not in limits and profile_budget:
+                                        search_filters["max_price"] = profile_budget
 
-                                    # Prefer a city explicitly named in the latest user message.
-                                    explicit_city = extract_city([
-                                        {
-                                            "role": "user",
-                                            "content": latest_message,
-                                        }
-                                    ])
-
-                                    # Otherwise use the saved profile city.
-                                    if explicit_city:
-                                        search_filters["city"] = explicit_city
-                                    elif profile_city:
-                                        search_filters["city"] = profile_city
+                                    city = conversation_city(messages, profile_city)
+                                    if city:
+                                        search_filters["city"] = city
+                                    dish = requested_dish(messages)
+                                    if dish:
+                                        search_filters["dish_name"] = dish
+                                    exclusions = set()
+                                    for message in messages:
+                                        if isinstance(message, dict) and message.get("role") == "user":
+                                            parsed_filters = parse_explicit_search_constraints(message.get("content", ""), {})
+                                            exclusions.update(parsed_filters.get("exclude_allergens", []))
+                                    if exclusions:
+                                        search_filters["exclude_allergens"] = sorted(exclusions)
+                                    for message in reversed(messages):
+                                        if not isinstance(message, dict) or message.get("role") != "user":
+                                            continue
+                                        match = re.search(r"\b(jain|eggetarian|vegetarian|veg only|pure veg|nonveg|non-veg)\b", str(message.get("content", "")), re.I)
+                                        if match:
+                                            value = match.group(1).casefold()
+                                            search_filters["requested_diet"] = ("veg" if value in {"vegetarian", "veg only", "pure veg"} else "nonveg" if value == "non-veg" else value)
+                                            break
+                                    if restriction_context:
+                                        search_filters["exclude_allergens"] = restriction_context["exclude_allergens"]
+                                        diets = restriction_context["diets"]
+                                        for diet in ("jain", "veg", "eggetarian", "nonveg"):
+                                            if diet in diets:
+                                                search_filters["requested_diet"] = diet
+                                                break
 
                                     last_search_filters = dict(search_filters)
 
-                                    # MCP search does not accept internal allergen arguments.
-                                    event_arguments = {
-                                        key: value
-                                        for key, value in search_filters.items()
-                                        if key != "exclude_allergens"
-                                    }
+                                    event_arguments = dict(search_filters)
                                 mcp_arguments = dict(event_arguments)
 
                                 mcp_result = await session.call_tool(
@@ -2064,6 +1939,7 @@ async def run_genie_chat(
                                     # This prevents Gemini from inventing matches.
 
                                     recommendations.append(filtered_payload)
+                                    recommendations = merge_recommendations(recommendations)
 
                                 else:
                                     tool_result = (
@@ -2097,6 +1973,8 @@ async def run_genie_chat(
                             "tool": tool_name,
                             "arguments": event_arguments,
                             "result": tool_result,
+                            **({"cached": True} if tool_name == "search_restaurants"
+                               and search_cache.last_search_cached else {}),
                         })
 
                         function_responses.append(
@@ -2105,6 +1983,27 @@ async def run_genie_chat(
                                 response={"result": tool_result},
                             )
                         )
+
+                    current_events = tool_events[-len(function_calls):] if function_calls else []
+                    all_cached = bool(current_events) and all(event.get("cached") for event in current_events)
+                    if finish_after_search([call.name for call in function_calls], latest_message, all_cached):
+                        reply = build_restaurant_reply(recommendations)
+                        if not reply and last_search_filters.get("max_eta"):
+                            reply = ("I couldn't verify a delivery time for this search. "
+                                     "A delivery location is needed to estimate ETA. "
+                                     "Try searching without a delivery-time limit.")
+                        if reply and all_cached:
+                            reply += " Please select a dish to add if you'd like to continue."
+                        return {
+                            "reply": reply or (
+                                "I couldn't find matching restaurants. Try changing a filter."
+                                if any(not event.get("result", {}).get("error")
+                                       for event in tool_events if event["tool"] == "search_restaurants")
+                                else "The food search service couldn't complete the request. Please try again."
+                            ),
+                            "tool_events": tool_events, "pending_order": pending_order,
+                            "recommendations": recommendations,
+                        }
 
                     conversation.append(types.Content(
                         role="user",

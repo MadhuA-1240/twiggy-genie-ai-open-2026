@@ -2,6 +2,9 @@
 import ReactMarkdown from "react-markdown";
 import { useState, useEffect, useRef } from "react";
 import Auth from "./Auth";
+import {
+  mergeRestaurants, visibleRecommendations, groupToolActivity, isNearChatBottom
+} from "./recommendationUtils";
 import "./App.css";
 
 const API = "";
@@ -121,6 +124,8 @@ function App() {
   const [recommendations, setRecommendations] = useState([]);
 
   const [pendingOrder, setPendingOrder] = useState(null);
+  const [restrictionContext, setRestrictionContext] = useState(null);
+  const [contextComplete, setContextComplete] = useState(false);
   const [placingOrder, setPlacingOrder] = useState(false);
   const [needsOverBudgetConfirm, setNeedsOverBudgetConfirm] = useState(false);
 
@@ -132,31 +137,27 @@ function App() {
 
   const [cartLoading, setCartLoading] = useState(false);
   const [error, setError] = useState("");
+  const [preferenceNotice, setPreferenceNotice] = useState("");
   const [removingDishId, setRemovingDishId] = useState(null);
   const [addingDishId, setAddingDishId] = useState(null);
 
   const [activeView, setActiveView] = useState("assistant");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
-  const chatEndRef = useRef(null);
+  const chatMessagesRef = useRef(null);
+  const followChatRef = useRef(true);
   const inputRef = useRef(null);
   const searchRef = useRef(null);
 
-  const recommendedRestaurants = Array.isArray(recommendations)
-    ? recommendations.flatMap((result) =>
-      Array.isArray(result?.restaurants) ? result.restaurants : []
-    )
-    : [];
+  const recommendedRestaurants = mergeRestaurants(recommendations);
 
-  // Keep chat scrolling inside the chat area as much as possible.
+  // Follow new messages only while the reader is near the bottom.
   useEffect(() => {
-    if (activeView === "assistant") {
-      chatEndRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest"
-      });
+    if (activeView === "assistant" && followChatRef.current && chatMessagesRef.current) {
+      const panel = chatMessagesRef.current;
+      panel.scrollTop = panel.scrollHeight;
     }
-  }, [messages, chatLoading, toolEvents, recommendations, activeView]);
+  }, [messages, chatLoading, activeView]);
 
   async function readResponse(response) {
     let data;
@@ -323,62 +324,28 @@ function App() {
     setActiveView("assistant");
   }
 
-  async function createDemoSession() {
+  async function savePreferences() {
     const selectedCity = city.trim();
     const selectedBudget = Number(budget);
-
-    if (!selectedCity) {
-      return setError("Please enter your city.");
-    }
-
+    if (selectedCity.length < 2) return setError("Enter a valid delivery city.");
     if (!Number.isFinite(selectedBudget) || selectedBudget < 1) {
-      return setError("Please select a valid budget.");
+      return setError("Select a valid budget.");
     }
-
     setLoading(true);
     setError("");
-
+    setPreferenceNotice("");
     try {
-      const response = await fetch(`${API}/api/eval/token`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          diet,
-          allergens,
-          city: selectedCity,
-          budget: selectedBudget
-        })
+      const response = await fetch(`${API}/api/auth/preferences`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ city: selectedCity, diet, allergens, default_budget: selectedBudget })
       });
-
-      const data = await readResponse(response);
-
-      if (!data.token) {
-        throw new Error("The API did not return an authentication token.");
-      }
-
-      localStorage.setItem("twiggy_demo_token", data.token);
-      setCity(selectedCity);
-      setBudget(selectedBudget);
-      setToken(data.token);
-      setConnected(true);
+      const profile = await readResponse(response);
+      applyProfile(profile);
+      setPreferenceNotice("Preferences saved.");
       setPendingOrder(null);
-      setNeedsOverBudgetConfirm(false);
-      setToolEvents([]);
-      setRecommendations([]);
-
-      setCart({ items: [], total: 0, item_count: 0 });
-
-      setMessages([
-        WELCOME,
-        {
-          role: "assistant",
-          content: `You're connected! 🎉 I'll help you discover food in ${selectedCity}. Your ${diet} preference, allergen restrictions and ₹${selectedBudget} budget are ready. What would you like to eat?`
-        }
-      ]);
-
-      setActiveView("assistant");
     } catch (err) {
-      setError(err.message || "Unable to connect to Twiggy.");
+      setError(err.message || "Could not save preferences.");
     } finally {
       setLoading(false);
     }
@@ -389,6 +356,7 @@ function App() {
 
     if (!text || chatLoading) return;
     if (!token) return setError("Please log in first.");
+    followChatRef.current = true;
 
     const updatedMessages = [
       ...messages,
@@ -413,6 +381,8 @@ function App() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
+          restriction_context: restrictionContext,
+          context_complete: contextComplete,
           messages: updatedMessages
             .filter((message) => message !== WELCOME)
             .map(({ role, content }) => ({ role, content }))
@@ -420,6 +390,8 @@ function App() {
       });
 
       const data = await readResponse(response);
+
+      setRestrictionContext(data.restriction_context ?? restrictionContext);
 
       setMessages((previous) => [
         ...previous,
@@ -486,11 +458,13 @@ function App() {
         },
         body: JSON.stringify({
           dish_id: dish.id,
-          quantity: 1
+          quantity: 1,
+          restriction_context: restrictionContext
         })
       });
 
       await readResponse(response);
+      setPendingOrder(null);
       await loadCart();
     } catch (err) {
       setError(err.message || "Could not add this dish to your cart.");
@@ -527,6 +501,36 @@ function App() {
     }
   }
 
+  async function previewCart() {
+    if (!token || chatLoading) return;
+    const missing = !contextComplete || !restrictionContext;
+    if (missing && !window.confirm(
+      `Conversation restrictions may be missing. Confirm your saved profile and these additional restrictions apply to the whole cart: ${JSON.stringify(restrictionContext || {})}. Cancel to specify any missing restrictions first.`
+    )) return;
+    setError("");
+    try {
+      const response = await fetch(`${API}/api/orders/preview`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          restriction_context: restrictionContext,
+          confirm_missing_restrictions: missing,
+          context_complete: contextComplete
+        })
+      });
+      const data = await readResponse(response);
+      setRestrictionContext(data.restriction_context);
+      setContextComplete(true);
+      setPendingOrder(normalizePendingOrder(data));
+      setNeedsOverBudgetConfirm(false);
+    } catch (err) {
+      setError(err.message || "Could not preview your order.");
+    }
+  }
+
   async function confirmOrder(confirmOverBudget = false) {
     if (!pendingOrder?.confirmation_id || placingOrder) return;
 
@@ -542,13 +546,17 @@ function App() {
         },
         body: JSON.stringify({
           confirmation_id: pendingOrder.confirmation_id,
-          confirm_over_budget: confirmOverBudget
+          confirm_over_budget: confirmOverBudget,
+          confirm_order: true,
+          restriction_context: pendingOrder.restriction_context
         })
       });
 
       const data = await readResponse(response);
 
       setPendingOrder(null);
+      setRestrictionContext(null);
+      setContextComplete(false);
       setNeedsOverBudgetConfirm(false);
 
       setMessages((previous) => [
@@ -590,6 +598,10 @@ function App() {
     if (view === "cart") {
       loadCart();
     }
+    if (view === "preferences") {
+      setPreferenceNotice("");
+      loadProfile().catch(() => {});
+    }
 
     if (view === "assistant") {
       setTimeout(() => inputRef.current?.focus(), 100);
@@ -624,6 +636,8 @@ function App() {
     setToolEvents([]);
     setRecommendations([]);
     setPendingOrder(null);
+    setRestrictionContext(null);
+    setContextComplete(false);
     setNeedsOverBudgetConfirm(false);
     setCart({ items: [], total: 0, item_count: 0 });
     setError("");
@@ -1122,7 +1136,10 @@ function App() {
                   <span className="powered-label">POWERED BY MCP</span>
                 </div>
 
-                <div className="chat-messages">
+                <div className="chat-messages" ref={chatMessagesRef}
+                  onScroll={(event) => {
+                    followChatRef.current = isNearChatBottom(event.currentTarget);
+                  }}>
 
                   {messages.map((message, index) => (
                     <div
@@ -1175,17 +1192,15 @@ function App() {
 
                   {toolEvents.length > 0 && (
                     <div className="tool-activity">
-                      <span>⚡</span>
-
-                      <div>
-                        <strong>Genie used its tools</strong>
-
-                        {toolEvents.map((event, index) => (
-                          <p key={index}>
-                            ✓ {formatToolName(event.tool)}
+                      <details>
+                        <summary>Genie used its tools ({toolEvents.length})</summary>
+                        {groupToolActivity(toolEvents).map((event) => (
+                          <p key={event.tool}>
+                            {formatToolName(event.tool)} x {event.count}
+                            {event.cached > 0 ? ` (${event.cached} reused)` : ""}
                           </p>
                         ))}
-                      </div>
+                      </details>
                     </div>
                   )}
 
@@ -1202,8 +1217,6 @@ function App() {
                     </div>
                   )}
 
-                  <div ref={chatEndRef} />
-
                 </div>
 
                 <div className="chat-composer">
@@ -1211,6 +1224,7 @@ function App() {
 
                     <textarea
                       ref={inputRef}
+                      aria-label="Ask Twiggy Genie"
                       value={chatInput}
                       onChange={(event) => setChatInput(event.target.value)}
                       onKeyDown={handleKeyDown}
@@ -1322,11 +1336,7 @@ function App() {
 
                         <button
                           className="primary-button cart-continue"
-                          onClick={() =>
-                            sendMessage(
-                              "Show my cart and give me the complete order summary. Include the restaurant name, each dish, quantity, item price, subtotal and total. Prepare an order preview, but do not place the order."
-                            )
-                          }
+                          onClick={previewCart}
                           disabled={chatLoading}
                         >
                           {chatLoading ? "Reviewing your cart..." : "Review order with Twiggy →"}
@@ -1506,6 +1516,7 @@ function App() {
                     <button
                       key={value}
                       type="button"
+                      aria-pressed={diet === value}
                       className={`diet-choice ${diet === value ? "active" : ""
                         }`}
                       onClick={() => setDiet(value)}
@@ -1524,6 +1535,7 @@ function App() {
                     <button
                       key={item}
                       type="button"
+                      aria-pressed={allergens.includes(item)}
                       className={`allergen-choice ${allergens.includes(item) ? "active" : ""
                         }`}
                       onClick={() => toggleAllergen(item)}
@@ -1545,6 +1557,7 @@ function App() {
                 <input
                   className="budget-range"
                   type="range"
+                  aria-label="Preferred budget"
                   min="100"
                   max="2500"
                   step="50"
@@ -1553,15 +1566,20 @@ function App() {
                     setBudget(Number(event.target.value))
                   }
                 />
+                <p className="preference-help">
+                  Search uses this as a per-dish limit unless you specify another budget.
+                  Cart totals may differ.
+                </p>
 
                 <button
                   type="button"
                   className="primary-button full-button"
-                  onClick={createDemoSession}
+                  onClick={savePreferences}
                   disabled={loading || !city.trim()}
                 >
                   {loading ? "Saving..." : "Save preferences"}
                 </button>
+                {preferenceNotice && <p role="status" className="preference-notice">{preferenceNotice}</p>}
 
                 {profileLoading && (
                   <p className="modal-description">
@@ -1885,7 +1903,10 @@ function App() {
 }
 
 function Recommendations({ restaurants, addingDishId, addToCart }) {
+  const [expanded, setExpanded] = useState(false);
   if (!restaurants?.length) return null;
+  const hasMore = restaurants.length > 3 ||
+    restaurants.some((restaurant) => (restaurant.matching_dishes?.length || 0) > 3);
 
   return (
     <section className="recommendations-section">
@@ -1898,7 +1919,7 @@ function Recommendations({ restaurants, addingDishId, addToCart }) {
 
       <div className="recommendation-list">
 
-        {restaurants.map((restaurant, index) => (
+        {visibleRecommendations(restaurants, expanded).map((restaurant, index) => (
           <article
             className="recommendation-card"
             key={restaurant.id ?? index}
@@ -1948,7 +1969,7 @@ function Recommendations({ restaurants, addingDishId, addToCart }) {
 
               {Array.isArray(restaurant.matching_dishes) &&
                 restaurant.matching_dishes.length > 0 ? (
-                restaurant.matching_dishes.map((dish) => (
+                (expanded ? restaurant.matching_dishes : restaurant.matching_dishes.slice(0, 3)).map((dish) => (
                   <div className="recommended-dish" key={dish.id}>
 
                     <div className="recommended-dish-icon">
@@ -2007,6 +2028,11 @@ function Recommendations({ restaurants, addingDishId, addToCart }) {
 
       </div>
 
+      {hasMore && (
+        <button type="button" className="secondary-button" onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Show less" : "Show more recommendations"}
+        </button>
+      )}
     </section>
   );
 }

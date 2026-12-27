@@ -3499,3 +3499,23 @@ body {
   font-weight: 600;
   margin: 3px 0;
 }
+
+/* Readability and keyboard focus for the existing dashboard. */
+.recommendation-restaurant-info h3 { font-size: 1rem; line-height: 1.35; }
+.recommendation-restaurant-info p, .recommendation-meta,
+.recommendation-description, .recommended-dishes h4 { font-size: .8125rem; }
+.recommendation-meta, .recommendation-description,
+.recommendation-restaurant-info p { color: #59636d; }
+.recommendation-label { font-size: .6875rem; }
+.recommendation-card { padding: 16px; }
+.tool-activity summary { cursor: pointer; font-size: .875rem; font-weight: 700; }
+.tool-activity p { font-size: .8125rem; }
+.preference-help { color: #59636d; font-size: .875rem; line-height: 1.5; }
+.preference-notice { color: #285b42; font-weight: 600; }
+.twiggy-app :focus-visible { outline: 2px solid #c65320; outline-offset: 3px; }
+@media (max-width: 700px) {
+  .recommendation-card { padding: 12px; }
+  .recommended-dish { flex-wrap: wrap; }
+  .recommendation-meta { gap: 8px; }
+  .chat-composer textarea { min-width: 0; }
+}

@@ -3,6 +3,7 @@ from contextvars import ContextVar
 import requests
 import uvicorn
 import os
+import json
 from mcp.server.fastmcp import FastMCP
 
 
@@ -133,7 +134,10 @@ def search_restaurants(
     veg_only: bool = False,
     max_price: int = 0,
     min_rating: float = 0,
-    max_eta: int = 0
+    max_eta: int = 0,
+    dish_name: str = "",
+    exclude_allergens: list[str] | None = None,
+    requested_diet: str = ""
 ) -> dict:
     """Search restaurants using city, cuisine and filters."""
 
@@ -154,6 +158,13 @@ def search_restaurants(
     if max_eta > 0:
         params["max_eta"] = max_eta
 
+    if dish_name:
+        params["dish_name"] = dish_name
+    if exclude_allergens:
+        params["exclude_allergens"] = exclude_allergens
+    if requested_diet:
+        params["requested_diet"] = requested_diet
+
     return api_request(
         "GET",
         "/api/restaurants/search",
@@ -166,12 +177,13 @@ def search_restaurants(
 # ==================================================
 
 @mcp.tool()
-def get_menu(restaurant_id: str) -> dict:
+def get_menu(restaurant_id: str, restriction_context: dict | None = None) -> dict:
     """Get the complete menu of a restaurant."""
 
     return api_request(
         "GET",
-        f"/api/restaurants/{restaurant_id}/menu"
+        f"/api/restaurants/{restaurant_id}/menu",
+        params={"restriction_context": json.dumps(restriction_context)} if restriction_context is not None else {}
     )
 
 
@@ -182,7 +194,9 @@ def get_menu(restaurant_id: str) -> dict:
 @mcp.tool()
 def add_to_cart(
     dish_id: str,
-    quantity: int = 1
+    quantity: int = 1,
+    restriction_context: dict | None = None,
+    replace_existing: bool = False
 ) -> dict:
     """
     Add a dish to the authenticated user's cart.
@@ -198,7 +212,9 @@ def add_to_cart(
             "/api/cart/items",
             json={
                 "dish_id": dish_id,
-                "quantity": quantity
+                "quantity": quantity,
+                "restriction_context": restriction_context,
+                "replace_existing": replace_existing
             }
         )
         if isinstance(result, dict):
@@ -296,12 +312,17 @@ def clear_cart() -> dict:
 # ==================================================
 
 @mcp.tool()
-def preview_order() -> dict:
+def preview_order(restriction_context: dict | None = None,
+                  confirm_missing_restrictions: bool = False,
+                  context_complete: bool = False) -> dict:
     """Preview the cart and generate an order confirmation ID."""
 
     return api_request(
         "POST",
-        "/api/orders/preview"
+        "/api/orders/preview",
+        json={"restriction_context": restriction_context,
+              "confirm_missing_restrictions": confirm_missing_restrictions,
+              "context_complete": context_complete}
     )
 
 
@@ -312,7 +333,9 @@ def preview_order() -> dict:
 @mcp.tool()
 def place_order(
     confirmation_id: str,
-    confirm_over_budget: bool = False
+    confirm_over_budget: bool = False,
+    restriction_context: dict | None = None,
+    confirm_order: bool = False
 ) -> dict:
     """Place an order using a valid confirmation ID.
 
@@ -324,7 +347,9 @@ def place_order(
         "/api/orders/place",
         json={
             "confirmation_id": confirmation_id,
-            "confirm_over_budget": confirm_over_budget
+            "confirm_over_budget": confirm_over_budget,
+            "confirm_order": confirm_order,
+            "restriction_context": restriction_context
         }
     )
 

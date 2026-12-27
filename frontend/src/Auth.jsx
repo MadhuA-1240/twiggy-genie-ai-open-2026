@@ -356,9 +356,11 @@ function AuthScreen({ onAuthSuccess }) {
 
                                 {mode === "signup" && (
                                     <div className="auth-field">
-                                        <label>Full name</label>
+                                        <label htmlFor="auth-name">Full name</label>
 
                                         <input
+                                            id="auth-name"
+                                            autoComplete="name"
                                             required
                                             minLength={2}
                                             value={form.name}
@@ -371,9 +373,11 @@ function AuthScreen({ onAuthSuccess }) {
                                 )}
 
                                 <div className="auth-field">
-                                    <label>Email address</label>
+                                    <label htmlFor="auth-email">Email address</label>
 
                                     <input
+                                        id="auth-email"
+                                        autoComplete="email"
                                         required
                                         type="email"
                                         value={form.email}
@@ -385,10 +389,12 @@ function AuthScreen({ onAuthSuccess }) {
                                 </div>
 
                                 <div className="auth-field">
-                                    <label>Password</label>
+                                    <label htmlFor="auth-password">Password</label>
 
                                     <div className="password-wrap">
                                         <input
+                                            id="auth-password"
+                                            autoComplete={mode === "signup" ? "new-password" : "current-password"}
                                             required
                                             type={
                                                 showPassword
@@ -405,6 +411,7 @@ function AuthScreen({ onAuthSuccess }) {
 
                                         <button
                                             type="button"
+                                            aria-pressed={showPassword}
                                             onClick={() =>
                                                 setShowPassword(!showPassword)
                                             }
@@ -415,7 +422,7 @@ function AuthScreen({ onAuthSuccess }) {
                                 </div>
 
                                 {error && (
-                                    <div className="auth-error">
+                                    <div className="auth-error" role="alert">
                                         {error}
                                     </div>
                                 )}
