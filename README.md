@@ -228,3 +228,60 @@ AI assistance was used for implementation guidance, debugging, documentation and
 
 AccioJob India AI Open — Round 2, AI Engineer Build Challenge.
 
+
+## Production MCP Verification
+
+**Date:** 27 December 2026  
+**Environment:** Vercel Production  
+**Testing tool:** MCP Inspector
+
+### MCP Tool Test Results
+
+| MCP Tool | Result |
+|---|---|
+| search_restaurants | PASS |
+| get_menu | PASS |
+| add_to_cart | PASS |
+| view_cart | PASS |
+| preview_order | PASS |
+| clear_cart | PASS |
+| place_order | PASS |
+| track_order | PASS |
+| cancel_order | PASS |
+
+**Result: 9 of 9 MCP tools tested successfully.**
+
+### End-to-End Order Lifecycle
+
+A complete simulated order workflow was tested:
+
+1. Restaurant search.
+2. Menu retrieval.
+3. Add dish to cart.
+4. View cart.
+5. Generate order preview.
+6. Explicit confirmation before order placement.
+7. Place simulated order.
+8. Retrieve order status.
+9. Cancel simulated order.
+
+### Test Order
+
+- Restaurant: Chaat Hub 1
+- Dish: Medu Vada
+- Quantity: 1
+- Total: ₹286
+- Budget: ₹500
+- Placement status: PLACED
+- Final status: CANCELLED
+
+### Safety Observations
+
+- Order preview generated a confirmation ID.
+- Order placement required that confirmation ID.
+- The order was within the configured budget.
+- Allergen information was marked unverified for the tested dish.
+- Unverified allergen information must not be represented as allergen-safe.
+
+These tests verify the listed operations and this specific workflow, not every possible edge case.
+
