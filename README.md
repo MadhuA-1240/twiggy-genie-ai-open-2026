@@ -210,7 +210,7 @@ See \[ARCHITECTURE.md](ARCHITECTURE.md) for the architecture, components, data m
 
 
 
-AI assistance was used for implementation guidance, debugging, documentation and testing.The application was integrated and tested locally and in the deployed Vercel production environment.
+AI assistance was used for implementation guidance, debugging, documentation and testing. The application was integrated and tested locally and in the deployed Vercel production environment.
 
 
 \## Project
