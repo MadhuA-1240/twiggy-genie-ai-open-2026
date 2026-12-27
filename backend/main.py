@@ -1,6 +1,6 @@
 
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from fastapi import FastAPI, Depends, HTTPException, Query, Header
+from fastapi import FastAPI, Depends, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -45,6 +45,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 security = HTTPBearer()
 
 create_tables()
@@ -116,6 +117,116 @@ def validate_diet(diet: str):
 
 
 # --------------------------------------------------
+# ALLERGEN NORMALIZATION AND SAFETY
+# --------------------------------------------------
+
+def normalize_allergen(value):
+    """
+    Normalize common allergen label variations.
+    Do not infer allergens from dish names or ingredients.
+    """
+
+    if not isinstance(value, str):
+        return ""
+
+    label = value.strip().lower().replace("-", "_").replace(" ", "_")
+
+    aliases = {
+        "peanuts": "peanut",
+        "tree_nuts": "tree_nut",
+        "treenut": "tree_nut",
+        "treenuts": "tree_nut",
+        "eggs": "egg",
+        "dairies": "dairy",
+        "shellfishes": "shellfish",
+    }
+
+    return aliases.get(label, label)
+
+
+def get_allergen_set(values):
+    """
+    Return normalized allergen labels.
+
+    Empty or missing dish allergen data remains empty.
+    An empty set is treated as UNKNOWN when the user has
+    an allergen restriction.
+    """
+
+    if not values:
+        return set()
+
+    if isinstance(values, str):
+        values = [values]
+
+    if not isinstance(values, (list, tuple, set)):
+        return set()
+
+    return {
+        normalize_allergen(value)
+        for value in values
+        if normalize_allergen(value)
+    }
+
+
+def get_user_allergens(user: User):
+    return get_allergen_set(user.allergens or [])
+
+
+def get_dish_allergens(dish: Dish):
+    return get_allergen_set(dish.allergens)
+
+
+def check_allergen_constraints(dish: Dish, user: User):
+    """
+    Fail closed when the user has allergen restrictions.
+
+    1. Matching allergen: block.
+    2. Missing allergen information: block.
+    3. Known labels with no matching allergen: allow through
+       this metadata check only.
+
+    This does not guarantee absence of cross-contamination.
+    """
+
+    user_allergens = get_user_allergens(user)
+
+    # No profile allergen restrictions: retain normal behavior.
+    if not user_allergens:
+        return
+
+    dish_allergens = get_dish_allergens(dish)
+
+    # Unknown allergen data must not be treated as safe.
+    if not dish_allergens:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "message": (
+                    "This dish cannot be recommended or ordered "
+                    "because its allergen information is missing. "
+                    "Please choose a dish with available allergen "
+                    "information or confirm ingredients directly "
+                    "with the restaurant."
+                ),
+                "reason": "allergen_information_unavailable"
+            }
+        )
+
+    conflicts = user_allergens.intersection(dish_allergens)
+
+    if conflicts:
+        raise HTTPException(
+            status_code=403,
+            detail={
+                "message": "Dish contains an allergen in your profile",
+                "conflicting_allergens": sorted(conflicts),
+                "reason": "allergen_conflict"
+            }
+        )
+
+
+# --------------------------------------------------
 # DATABASE AND AUTHENTICATION
 # --------------------------------------------------
 
@@ -167,7 +278,6 @@ def get_my_profile(
 # --------------------------------------------------
 # DISTANCE CALCULATION
 # --------------------------------------------------
-
 
 def calculate_distance(lat1, lon1, lat2, lon2):
     earth_radius = 6371
@@ -248,8 +358,9 @@ def signup(
         city=request.city.strip(),
         diet=validate_diet(request.diet),
         allergens=[
-            a.strip().lower()
+            normalize_allergen(a)
             for a in request.allergens
+            if normalize_allergen(a)
         ],
         default_budget=request.default_budget,
         address=request.address
@@ -364,7 +475,10 @@ def google_auth(
         if not request.city or not request.diet:
             raise HTTPException(
                 status_code=422,
-                detail="Complete your city and dietary preferences to create your account."
+                detail=(
+                    "Complete your city and dietary preferences "
+                    "to create your account."
+                )
             )
 
         user = User(
@@ -376,8 +490,9 @@ def google_auth(
             city=request.city.strip(),
             diet=validate_diet(request.diet),
             allergens=[
-                a.strip().lower()
+                normalize_allergen(a)
                 for a in request.allergens
+                if normalize_allergen(a)
             ],
             default_budget=request.default_budget or 500,
             address=request.address
@@ -419,8 +534,9 @@ def generate_evaluation_token(
         city=request.city.strip(),
         diet=validate_diet(request.diet),
         allergens=[
-            a.strip().lower()
+            normalize_allergen(a)
             for a in request.allergens
+            if normalize_allergen(a)
         ],
         default_budget=request.budget,
         address=None
@@ -437,7 +553,7 @@ def generate_evaluation_token(
 # --------------------------------------------------
 
 def check_dish_constraints(dish: Dish, user: User):
-    diet = user.diet.lower()
+    diet = (user.diet or "").lower()
     veg_type = (dish.veg_type or "").lower()
 
     if diet in {"veg", "jain"} and veg_type != "veg":
@@ -458,26 +574,7 @@ def check_dish_constraints(dish: Dish, user: User):
             detail="Dish violates eggetarian diet"
         )
 
-    user_allergens = {
-        a.strip().lower().rstrip("s")
-        for a in (user.allergens or [])
-    }
-
-    dish_allergens = {
-        a.strip().lower().rstrip("s")
-        for a in (dish.allergens or [])
-    }
-
-    conflicts = user_allergens.intersection(dish_allergens)
-
-    if conflicts:
-        raise HTTPException(
-            status_code=403,
-            detail={
-                "message": "Dish contains an allergen in your profile",
-                "conflicting_allergens": sorted(conflicts)
-            }
-        )
+    check_allergen_constraints(dish, user)
 
 
 # --------------------------------------------------
@@ -497,12 +594,8 @@ def search_restaurants(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    diet = current_user.diet.lower()
-
-    user_allergens = {
-        a.strip().lower().rstrip("s")
-        for a in (current_user.allergens or [])
-    }
+    diet = (current_user.diet or "").lower()
+    user_allergens = get_user_allergens(current_user)
 
     restaurants = db.query(Restaurant).filter(
         Restaurant.city.ilike(city)
@@ -545,13 +638,15 @@ def search_restaurants(
             if veg_only and dish_type != "veg":
                 continue
 
-            dish_allergens = {
-                a.strip().lower().rstrip("s")
-                for a in (dish.allergens or [])
-            }
+            dish_allergens = get_dish_allergens(dish)
 
-            if user_allergens.intersection(dish_allergens):
-                continue
+            if user_allergens:
+                # Unknown allergen information is not considered safe.
+                if not dish_allergens:
+                    continue
+
+                if user_allergens.intersection(dish_allergens):
+                    continue
 
             if max_price is not None and dish.price > max_price:
                 continue
@@ -720,7 +815,6 @@ def get_or_create_cart(user: User, db: Session):
 # VIEW CART
 # --------------------------------------------------
 
-
 @app.get("/api/cart")
 def view_cart(
     current_user: User = Depends(get_current_user),
@@ -782,7 +876,6 @@ def view_cart(
     }
 
 
-
 # --------------------------------------------------
 # ADD TO CART
 # --------------------------------------------------
@@ -832,7 +925,10 @@ def add_to_cart(
         ):
             raise HTTPException(
                 status_code=400,
-                detail="Your cart already contains dishes from another restaurant"
+                detail=(
+                    "Your cart already contains dishes "
+                    "from another restaurant"
+                )
             )
 
     cart_item = db.query(CartItem).filter(
@@ -1136,7 +1232,6 @@ def place_order(
 
         if restaurant_id is None:
             restaurant_id = dish.restaurant_id
-
         elif restaurant_id != dish.restaurant_id:
             raise HTTPException(
                 status_code=400,
@@ -1165,13 +1260,19 @@ def place_order(
     if total != confirmation.total:
         raise HTTPException(
             status_code=409,
-            detail="Cart changed after preview. Please preview the order again."
+            detail=(
+                "Cart changed after preview. "
+                "Please preview the order again."
+            )
         )
 
     if total > 2000 and not request.confirm_over_budget:
         raise HTTPException(
             status_code=400,
-            detail="Additional explicit confirmation is required for orders above ₹2,000."
+            detail=(
+                "Additional explicit confirmation is required "
+                "for orders above ₹2,000."
+            )
         )
 
     order = Order(
@@ -1347,7 +1448,6 @@ def simulate_order_status(
 from chat import run_genie_chat
 
 
-
 @app.post("/api/chat")
 async def twiggy_chat(
     payload: dict,
@@ -1387,4 +1487,3 @@ async def twiggy_chat(
             status_code=500,
             detail="Twiggy Genie could not process your message."
         )
-
