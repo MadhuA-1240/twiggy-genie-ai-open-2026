@@ -195,6 +195,44 @@ class OrderingFlowTests(unittest.TestCase):
         self.assertEqual(without_location.status_code, 200)
         self.assertEqual(without_location.json()["restaurants"], [])
 
+    def test_city_discovery_without_verified_peanut_data(self):
+        self.user.allergens = ["peanut"]
+        self.db.rows[Restaurant][0].city = "Hyderabad"
+        self.db.rows[Restaurant][1].city = "Bengaluru"
+        for dish in self.db.rows[Dish]:
+            dish.allergen_info_verified = False
+        for city, restaurant_id in (("Hyderabad", "R1"), ("Bengaluru", "R2")):
+            with self.subTest(city=city):
+                response = self.client.get("/api/restaurants/search", params={
+                    "city": city, "requested_diet": "veg", "max_price": 2000}).json()
+                self.assertEqual(response["restaurants"], [])
+                self.assertEqual([r["id"] for r in response["discovery_restaurants"]], [restaurant_id])
+                restaurant = response["discovery_restaurants"][0]
+                self.assertTrue(restaurant["allergen_verification_pending"])
+                self.assertEqual(restaurant["matching_dishes"], [])
+        self.assertEqual(self.add("D1").status_code, 403)
+        self.assertEqual(self.preview().status_code, 404)
+
+    def test_discovery_only_returns_verified_compatible_dishes(self):
+        self.user.allergens = ["peanut"]
+        first, second = self.db.rows[Dish][:2]
+        first.allergens = ["peanut"]
+        second.allergens = ["soy"]
+        result = self.client.get("/api/restaurants/search", params={
+            "city": "Pune", "requested_diet": "veg"}).json()
+        dishes = [d for r in result["restaurants"] for d in r["matching_dishes"]]
+        self.assertIn("D2", [d["id"] for d in dishes])
+        self.assertNotIn("D1", [d["id"] for d in dishes])
+        self.assertTrue(all(d["allergen_info_verified"] for d in dishes))
+        self.assertEqual(self.add("D2").status_code, 200)
+        preview = self.preview().json()
+        second.allergen_info_verified = False
+        self.assertEqual(self.preview().status_code, 403)
+        self.assertEqual(self.client.post("/api/orders/place", json={
+            "confirmation_id": preview["confirmation_id"], "restriction_context": {},
+            "confirm_order": True}).status_code, 403)
+        self.assertEqual(self.db.rows[Order], [])
+
     def test_signup_login_and_preferences_keep_account(self):
         signup = self.client.post("/api/auth/signup", json={
             "name": "Test User", "email": "test@example.invalid", "password": "test-password",

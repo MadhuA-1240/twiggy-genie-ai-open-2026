@@ -697,6 +697,7 @@ def search_restaurants(
         )
 
     results = []
+    discovery_restaurants = []
 
     for restaurant in restaurants.all():
         if not restaurant.is_open:
@@ -707,6 +708,7 @@ def search_restaurants(
         ).all()
 
         matching_dishes = []
+        unverified_dishes = []
 
         for dish in dishes:
             dish_type = (dish.veg_type or "").lower()
@@ -715,9 +717,6 @@ def search_restaurants(
                 continue
             if requested_diet and not diet_allows(dish.veg_type, dish.jain_friendly, requested_diet):
                 continue
-            if not allergens_allow(dish.allergens, getattr(dish, "allergen_info_verified", False), exclude_allergens):
-                continue
-
             if diet in {"veg", "jain"} and dish_type != "veg":
                 continue
 
@@ -728,6 +727,22 @@ def search_restaurants(
                 continue
 
             if veg_only and dish_type != "veg":
+                continue
+
+            if max_price is not None and dish.price > max_price:
+                continue
+
+            # Restaurant discovery can mention a restaurant without recommending
+            # a dish whose allergen information cannot be verified.
+            required_allergens = list(exclude_allergens or []) + list(user_allergens)
+            if required_allergens and (
+                getattr(dish, "allergen_info_verified", False) is not True
+                or not get_dish_allergens(dish)
+            ):
+                unverified_dishes.append(dish)
+                continue
+
+            if not allergens_allow(dish.allergens, getattr(dish, "allergen_info_verified", False), exclude_allergens):
                 continue
 
             dish_allergens = get_dish_allergens(dish)
@@ -745,12 +760,23 @@ def search_restaurants(
                 if not allergens_allow(dish.allergens, True, user_allergens):
                     continue
 
-            if max_price is not None and dish.price > max_price:
-                continue
-
             matching_dishes.append(dish)
 
         if not matching_dishes:
+            if unverified_dishes and not dish_name:
+                eta_matches = max_eta is None
+                if max_eta is not None and restaurant.lat is not None and restaurant.lng is not None:
+                    distance = calculate_distance(customer_lat, customer_lng, restaurant.lat, restaurant.lng)
+                    travel = round((distance / 20) * 60)
+                    eta_matches = any(d.prep_minutes is not None and d.prep_minutes + travel <= max_eta
+                                      for d in unverified_dishes)
+                if eta_matches:
+                    discovery_restaurants.append({
+                        "id": restaurant.id, "name": restaurant.name, "city": restaurant.city,
+                        "cuisine": restaurant.cuisine, "description": restaurant.description,
+                        "rating": restaurant.rating, "is_open": restaurant.is_open,
+                        "matching_dishes": [], "allergen_verification_pending": True,
+                    })
             continue
 
         matching_dishes.sort(
@@ -831,9 +857,11 @@ def search_restaurants(
         reverse=True
     )
 
+    discovery_restaurants.sort(key=lambda r: r["rating"] or 0, reverse=True)
     return {
         "count": len(results),
-        "restaurants": results
+        "restaurants": results,
+        "discovery_restaurants": discovery_restaurants,
     }
 
 

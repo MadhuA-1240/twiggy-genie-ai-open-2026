@@ -1595,7 +1595,10 @@ def build_restaurant_reply(recommendations):
     if not restaurants:
         return None
     count = len(restaurants[0]["restaurants"])
-    return f"Found {count} matching restaurant{'s' if count != 1 else ''}. Explore the recommendations below or ask for a menu."
+    reply = f"Found {count} matching restaurant{'s' if count != 1 else ''}. Explore the results below or ask for a menu."
+    if any(r.get("allergen_verification_pending") for r in restaurants[0]["restaurants"]):
+        reply += " Some restaurants are shown for discovery only. I cannot recommend their unverified dishes for your allergen restrictions."
+    return reply
 
 
 # ==================================================
@@ -1696,7 +1699,7 @@ async def run_genie_chat(
 
                 # 3. Direct add-to-cart request.
 
-                if is_add_to_cart_request(latest_message):
+                if not is_restaurant_discovery_request(latest_message) and is_add_to_cart_request(latest_message):
                     request = parse_add_request(
                         latest_message,
                         messages,
@@ -1852,6 +1855,10 @@ async def run_genie_chat(
                                 )
                             }
 
+                        elif (is_restaurant_discovery_request(latest_message)
+                              and tool_name in {"add_to_cart", "place_order", "clear_cart", "cancel_order"}):
+                            tool_result = {"error": "Restaurant discovery cannot change a cart or order."}
+
                         elif tool_name not in ALLOWED_TOOLS:
                             tool_result = {
                                 "error": "This tool is not permitted."
@@ -1873,9 +1880,14 @@ async def run_genie_chat(
                                     city = conversation_city(messages, profile_city)
                                     if city:
                                         search_filters["city"] = city
-                                    dish = requested_dish(messages)
+                                    dish = requested_dish(
+                                        [{"role": "user", "content": latest_message}]
+                                        if is_restaurant_discovery_request(latest_message) else messages
+                                    )
                                     if dish:
                                         search_filters["dish_name"] = dish
+                                    elif is_restaurant_discovery_request(latest_message):
+                                        search_filters.pop("dish_name", None)
                                     exclusions = set()
                                     for message in messages:
                                         if isinstance(message, dict) and message.get("role") == "user":
@@ -1926,6 +1938,15 @@ async def run_genie_chat(
                                             search_filters,
                                         )
                                     )
+
+                                    if (is_restaurant_discovery_request(latest_message)
+                                            and not dish
+                                            and isinstance(parsed, dict)):
+                                        filtered_restaurants.extend(
+                                            r for r in parsed.get("discovery_restaurants", [])
+                                            if isinstance(r, dict) and r.get("allergen_verification_pending") is True
+                                            and not r.get("matching_dishes")
+                                        )
 
                                     filtered_payload = {
                                         "restaurants": sanitize_data(

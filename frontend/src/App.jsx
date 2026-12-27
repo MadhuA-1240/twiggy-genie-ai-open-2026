@@ -1985,6 +1985,9 @@ function Recommendations({ restaurants, addingDishId, addToCart }) {
                       </span>
 
                       <div className="dish-tags">
+                        {dish.allergen_info_verified !== true && (
+                          <small>Allergen information unverified</small>
+                        )}
                         {dish.jain_friendly && (
                           <small>🌿 Jain friendly</small>
                         )}
@@ -2017,7 +2020,9 @@ function Recommendations({ restaurants, addingDishId, addToCart }) {
                 ))
               ) : (
                 <p className="no-dishes">
-                  No matching dishes available for this restaurant.
+                  {restaurant.allergen_verification_pending
+                    ? "Allergen information is unverified. No dishes can be recommended for your restrictions."
+                    : "No matching dishes available for this restaurant."}
                 </p>
               )}
 

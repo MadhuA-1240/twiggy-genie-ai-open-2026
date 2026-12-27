@@ -45,7 +45,7 @@ class ChatWorkflowTests(unittest.IsolatedAsyncioTestCase):
     def setUpClass(cls):
         cls.chat = load_chat()
 
-    async def run_chat(self, messages, results, context=None):
+    async def run_chat(self, messages, results, context=None, tool_name="search_restaurants", profile_city="Pune"):
         upstream = SimpleNamespace(initialize=AsyncMock(),
                                    list_tools=AsyncMock(return_value=SimpleNamespace(tools=[])),
                                    call_tool=AsyncMock(side_effect=results))
@@ -56,13 +56,13 @@ class ChatWorkflowTests(unittest.IsolatedAsyncioTestCase):
         async def client(*args):
             yield upstream
         response = SimpleNamespace(
-            function_calls=[SimpleNamespace(name="search_restaurants", args={"city": "Delhi"})],
+            function_calls=[SimpleNamespace(name=tool_name, args={"city": "Delhi"})],
             candidates=[SimpleNamespace(content=SimpleNamespace(parts=[]))],
         )
         with patch.object(self.chat, "streamablehttp_client", transport), \
              patch.object(self.chat, "ClientSession", client), \
              patch.object(self.chat, "generate_gemini_response", AsyncMock(return_value=response)) as gemini:
-            result = await self.chat.run_genie_chat("test-token", messages, "Pune", context)
+            result = await self.chat.run_genie_chat("test-token", messages, profile_city, context)
         return result, upstream, gemini
 
     async def test_natural_language_search_uses_city_dish_and_restrictions(self):
@@ -87,6 +87,51 @@ class ChatWorkflowTests(unittest.IsolatedAsyncioTestCase):
             [{"role": "user", "content": "Find pizza"}], [tool_result({"error": "unavailable"}, True)])
         self.assertEqual(result["recommendations"], [])
         self.assertIn("couldn't complete", result["reply"])
+
+    async def test_city_discovery_labels_unverified_without_recommending_dishes(self):
+        for city in ("Hyderabad", "Bengaluru"):
+            with self.subTest(city=city):
+                pending = {"id": "R1", "name": "Example", "city": city,
+                           "matching_dishes": [], "allergen_verification_pending": True}
+                result, upstream, _ = await self.run_chat(
+                    [{"role": "user", "content": f"Find vegetarian restaurants in {city}."}],
+                    [tool_result({"restaurants": [], "discovery_restaurants": [pending]})],
+                    {"diets": ["veg"], "exclude_allergens": ["peanut"]})
+                name, args = upstream.call_tool.await_args.args
+                self.assertEqual((name, args["city"]), ("search_restaurants", city))
+                self.assertEqual(result["recommendations"][0]["restaurants"][0]["matching_dishes"], [])
+                self.assertIn("cannot recommend", result["reply"])
+                self.assertNotIn("peanut-safe", result["reply"])
+
+    async def test_explicit_city_overrides_history_and_new_chat_uses_profile(self):
+        for messages, expected in (
+            ([{"role": "user", "content": "Find restaurants in Bengaluru"},
+              {"role": "user", "content": "Find restaurants in Hyderabad"}], "Hyderabad"),
+            ([{"role": "user", "content": "Find vegetarian restaurants"}], "Hyderabad"),
+        ):
+            result, upstream, _ = await self.run_chat(
+                messages, [tool_result({"restaurants": []})], profile_city="Hyderabad")
+            self.assertEqual(upstream.call_tool.await_args.args[1]["city"], expected)
+
+    async def test_new_restaurant_discovery_does_not_inherit_old_dish(self):
+        pending = {"id": "R1", "name": "Example", "city": "Hyderabad",
+                   "matching_dishes": [], "allergen_verification_pending": True}
+        result, upstream, _ = await self.run_chat(
+            [{"role": "user", "content": "Find chicken biryani in Bengaluru"},
+             {"role": "user", "content": "Find vegetarian restaurants in Hyderabad"}],
+            [tool_result({"restaurants": [], "discovery_restaurants": [pending]})],
+            {"diets": ["veg"], "exclude_allergens": ["peanut"]})
+        args = upstream.call_tool.await_args.args[1]
+        self.assertEqual(args["city"], "Hyderabad")
+        self.assertNotIn("dish_name", args)
+        self.assertEqual(len(result["recommendations"][0]["restaurants"]), 1)
+
+    async def test_discovery_cannot_call_cart_tools(self):
+        result, upstream, _ = await self.run_chat(
+            [{"role": "user", "content": "Find vegetarian restaurants in Hyderabad."}],
+            [], tool_name="add_to_cart")
+        upstream.call_tool.assert_not_awaited()
+        self.assertNotIn("couldn't identify the selected dish", result["reply"])
 
     async def test_menu_request_forwards_restrictions(self):
         restaurant = {"id": "R1", "name": "First", "city": "Pune"}
