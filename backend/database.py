@@ -1,4 +1,5 @@
-
+import ssl
+import os
 from pathlib import Path
 from datetime import datetime
 
@@ -18,16 +19,43 @@ from sqlalchemy.orm import (
     mapped_column,
     Mapped
 )
-
-# Database location
+from sqlalchemy.engine import make_url
+# Database configuration
 BASE_DIR = Path(__file__).resolve().parent
 DATABASE_FILE = BASE_DIR / "twiggy.db"
-DATABASE_URL = f"sqlite:///{DATABASE_FILE.as_posix()}"
 
-engine = create_engine(
-    DATABASE_URL,
-    connect_args={"check_same_thread": False}
-)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+if DATABASE_URL:
+    if DATABASE_URL.startswith("postgres://"):
+        DATABASE_URL = DATABASE_URL.replace(
+            "postgres://",
+            "postgresql+pg8000://",
+            1
+        )
+    elif DATABASE_URL.startswith("postgresql://"):
+        DATABASE_URL = DATABASE_URL.replace(
+            "postgresql://",
+            "postgresql+pg8000://",
+            1
+        )
+
+
+
+    ssl_context = ssl.create_default_context()
+    db_url = make_url(DATABASE_URL).set(query={})
+
+    engine = create_engine(
+        db_url,
+        pool_pre_ping=True,
+        connect_args={"ssl_context": ssl_context}
+    )
+else:
+    DATABASE_URL = f"sqlite:///{DATABASE_FILE.as_posix()}"
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False}
+    )
 
 SessionLocal = sessionmaker(
     autocommit=False,
@@ -40,10 +68,7 @@ class Base(DeclarativeBase):
     pass
 
 
-# -----------------------------
 # RESTAURANTS
-# -----------------------------
-
 class Restaurant(Base):
     __tablename__ = "restaurants"
 
@@ -60,10 +85,7 @@ class Restaurant(Base):
     price_band: Mapped[int] = mapped_column(Integer)
 
 
-# -----------------------------
 # DISHES
-# -----------------------------
-
 class Dish(Base):
     __tablename__ = "dishes"
 
@@ -81,10 +103,7 @@ class Dish(Base):
     rating: Mapped[float] = mapped_column(Float)
 
 
-# -----------------------------
 # USERS
-# -----------------------------
-
 class User(Base):
     __tablename__ = "users"
 
@@ -106,10 +125,7 @@ class User(Base):
     address: Mapped[str | None] = mapped_column(String, nullable=True)
 
 
-# -----------------------------
 # CARTS
-# -----------------------------
-
 class Cart(Base):
     __tablename__ = "carts"
 
@@ -127,10 +143,7 @@ class CartItem(Base):
     quantity: Mapped[int] = mapped_column(Integer, default=1)
 
 
-# -----------------------------
 # ORDER CONFIRMATIONS
-# -----------------------------
-
 class OrderConfirmation(Base):
     __tablename__ = "order_confirmations"
 
@@ -145,10 +158,7 @@ class OrderConfirmation(Base):
     status: Mapped[str] = mapped_column(String, default="PENDING")
 
 
-# -----------------------------
 # ORDERS
-# -----------------------------
-
 class Order(Base):
     __tablename__ = "orders"
 
@@ -178,9 +188,6 @@ class OrderItem(Base):
     quantity: Mapped[int] = mapped_column(Integer)
 
 
-# -----------------------------
 # CREATE TABLES
-# -----------------------------
-
 def create_tables():
     Base.metadata.create_all(bind=engine)

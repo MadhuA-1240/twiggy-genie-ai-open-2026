@@ -36,7 +36,6 @@ Pygments==2.21.1
 PyJWT==2.15.1
 python-dotenv==1.2.4
 python-multipart==0.0.37
-pywin32==312
 referencing==0.37.0
 requests==2.34.2
 rich==15.0.0
@@ -54,3 +53,5 @@ typing_extensions==4.16.0
 urllib3==2.8.1
 uvicorn==0.58.0
 websockets==17.4
+psycopg[binary]==3.3.11
+pg8000==1.31.8

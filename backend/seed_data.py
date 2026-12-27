@@ -2,19 +2,29 @@
 import json
 from pathlib import Path
 
-from database import SessionLocal, Restaurant, Dish, create_tables
+from database import (
+    SessionLocal,
+    Restaurant,
+    Dish,
+    create_tables
+)
 
-# Dataset files are in the main twiggy-genie folder
-PROJECT_FOLDER = Path(__file__).resolve().parent.parent
+PROJECT_FOLDER = Path(__file__).resolve().parent
+DATA_FOLDER = PROJECT_FOLDER / "data"
+
 
 def load_json(filename):
-    file_path = PROJECT_FOLDER / filename
+    file_path = DATA_FOLDER / filename
+
+    if not file_path.exists():
+        raise FileNotFoundError(f"Dataset not found: {file_path}")
 
     with open(file_path, "r", encoding="utf-8") as file:
         return json.load(file)
 
 
 def seed_database():
+    print("Creating database tables...")
     create_tables()
 
     restaurants = load_json("restaurants.json")
@@ -23,24 +33,41 @@ def seed_database():
     db = SessionLocal()
 
     try:
-        # Avoid duplicate records when running the importer again
+        print("Clearing previous restaurant and dish data...")
+
         db.query(Dish).delete()
         db.query(Restaurant).delete()
+        db.commit()
+
+        print("Importing restaurants...")
 
         for item in restaurants:
             db.add(Restaurant(**item))
 
-        for item in dishes:
-            db.add(Dish(**item))
-
         db.commit()
 
-        print("Dataset imported successfully!")
         print("Restaurants imported:", db.query(Restaurant).count())
-        print("Dishes imported:", db.query(Dish).count())
+
+        print("Importing dishes in batches of 100...")
+
+        batch_size = 100
+
+        for start in range(0, len(dishes), batch_size):
+            batch = dishes[start:start + batch_size]
+
+            db.add_all([Dish(**item) for item in batch])
+            db.commit()
+
+            completed = min(start + len(batch), len(dishes))
+            print(f"Dishes imported: {completed}/{len(dishes)}")
+
+        print("\nDataset imported successfully!")
+        print("Total restaurants:", db.query(Restaurant).count())
+        print("Total dishes:", db.query(Dish).count())
 
     except Exception:
         db.rollback()
+        print("Import stopped. You can safely retry the import.")
         raise
 
     finally:

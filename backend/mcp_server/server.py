@@ -2,7 +2,7 @@ from contextvars import ContextVar
 
 import requests
 import uvicorn
-
+import os
 from mcp.server.fastmcp import FastMCP
 
 
@@ -17,7 +17,11 @@ mcp = FastMCP(
     stateless_http=True
 )
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = (
+    os.getenv("BACKEND_SERVICE_URL")
+    or os.getenv("API_URL")
+    or "http://127.0.0.1:8000"
+).rstrip("/")
 
 auth_header = ContextVar("auth_header", default=None)
 
@@ -354,15 +358,19 @@ def cancel_order(order_id: str) -> dict:
 
 
 # ==================================================
-# START MCP SERVER
+# MCP APPLICATION
+# ==================================================
+
+app = mcp.streamable_http_app()
+
+app.add_middleware(AuthHeaderMiddleware)
+
+
+# ==================================================
+# START MCP SERVER LOCALLY
 # ==================================================
 
 if __name__ == "__main__":
-
-    app = mcp.streamable_http_app()
-
-    app.add_middleware(AuthHeaderMiddleware)
-
     uvicorn.run(
         app,
         host="0.0.0.0",

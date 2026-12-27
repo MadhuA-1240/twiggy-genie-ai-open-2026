@@ -27,8 +27,12 @@ if not API_KEY:
 gemini_client = genai.Client(api_key=API_KEY)
 
 GEMINI_MODEL = "gemini-2.5-flash"
-MCP_URL = "http://127.0.0.1:8001/mcp"
+MCP_BASE_URL = (
+    os.getenv("MCP_SERVICE_URL")
+    or "http://127.0.0.1:8001"
+).rstrip("/")
 
+MCP_URL = f"{MCP_BASE_URL}/mcp"
 MAX_GEMINI_RETRIES = 3
 MAX_TOOL_ROUNDS = 5
 
