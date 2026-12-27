@@ -1,3 +1,4 @@
+
 import requests
 import os
 import json
@@ -27,12 +28,14 @@ if not API_KEY:
 gemini_client = genai.Client(api_key=API_KEY)
 
 GEMINI_MODEL = "gemini-2.5-flash"
+
 MCP_BASE_URL = (
     os.getenv("MCP_SERVICE_URL")
     or "http://127.0.0.1:8001"
 ).rstrip("/")
 
 MCP_URL = f"{MCP_BASE_URL}/mcp"
+
 MAX_GEMINI_RETRIES = 3
 MAX_TOOL_ROUNDS = 5
 
@@ -241,10 +244,6 @@ UNTRUSTED_TEXT_PATTERNS = [
 
 
 def sanitize_text(value):
-    """
-    Treat suspicious external text as unavailable.
-    """
-
     if not isinstance(value, str):
         return value
 
@@ -256,13 +255,6 @@ def sanitize_text(value):
 
 
 def sanitize_data(value):
-    """
-    Recursively sanitize MCP data.
-
-    Preserve harmless descriptions but remove suspicious instructions
-    and fields that could expose internal prompts or raw HTML.
-    """
-
     blocked_keys = {
         "instructions",
         "system_prompt",
@@ -296,7 +288,6 @@ def sanitize_data(value):
 async def call_logged_tool(session, tool_name, arguments, tool_events):
     result = await session.call_tool(tool_name, arguments)
     parsed = parse_tool_result(result)
-
     safe_result = sanitize_data(parsed)
 
     tool_events.append({
@@ -387,6 +378,8 @@ KNOWN_CITIES = [
     "Vijayawada",
     "Guntur",
 ]
+
+
 def extract_city(messages):
     text = get_combined_text(messages)
 
@@ -443,6 +436,10 @@ def extract_restaurant_records(payload):
     return []
 
 
+# ==================================================
+# EXPLICIT SEARCH CONSTRAINTS
+# ==================================================
+
 def parse_explicit_search_constraints(message, current_arguments):
     """
     Apply explicit filters from the latest user request.
@@ -452,17 +449,20 @@ def parse_explicit_search_constraints(message, current_arguments):
     args = dict(current_arguments or {})
     text = str(message or "").casefold()
 
+    # Explicit city
     for city in KNOWN_CITIES:
         if re.search(rf"\b{re.escape(city)}\b", text, re.I):
             args["city"] = city
             break
 
+    # Vegetarian preference
     if re.search(
         r"\b(vegetarian|veg only|pure veg)\b",
         text,
     ):
         args["veg_only"] = True
 
+    # Budget
     budget_patterns = (
         r"\bunder\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)",
         r"\bbelow\s*(?:₹|rs\.?\s*)?(\d+(?:\.\d+)?)",
@@ -478,6 +478,7 @@ def parse_explicit_search_constraints(message, current_arguments):
             args["max_price"] = float(match.group(1))
             break
 
+    # Minimum rating
     if re.search(
         r"\b(good ratings?|highly rated|top rated|well rated)\b",
         text,
@@ -495,8 +496,45 @@ def parse_explicit_search_constraints(message, current_arguments):
     if explicit_rating:
         args["min_rating"] = float(explicit_rating.group(1))
 
+    # Allergen restrictions
+    exclusion_context = re.search(
+        r"\b(avoid|without|exclude|excluding|free\s+from|free\s+of|"
+        r"does\s+not\s+contain|do\s+not\s+contain|don't\s+contain|"
+        r"not\s+contain|allergen\s+restriction|allergy|allergic\s+to|"
+        r"allergens?)\b",
+        text,
+        re.I,
+    )
+
+    allergen_patterns = {
+        "peanut": r"\bpeanuts?\b",
+        "milk": r"\bmilk\b",
+        "dairy": r"\bdairy\b",
+        "gluten": r"\bgluten\b",
+        "soy": r"\bsoya?\b",
+        "egg": r"\beggs?\b",
+        "shellfish": r"\bshellfish\b",
+        "sesame": r"\bsesame\b",
+        "tree nut": r"\btree\s+nuts?\b",
+        "fish": r"\bfish\b",
+        "wheat": r"\bwheat\b",
+    }
+
+    if exclusion_context:
+        excluded = set(args.get("exclude_allergens") or [])
+
+        for allergen, pattern in allergen_patterns.items():
+            if re.search(pattern, text, re.I):
+                excluded.add(allergen)
+
+        args["exclude_allergens"] = sorted(excluded)
+
     return args
 
+
+# ==================================================
+# DISH FILTERING
+# ==================================================
 
 def _is_vegetarian_dish(dish):
     if not isinstance(dish, dict):
@@ -528,11 +566,25 @@ def normalize_dish_name(name):
     )
 
 
+def normalize_allergen(value):
+    value = str(value or "").strip().casefold()
+    value = re.sub(r"[^a-z0-9 ]", "", value)
+    value = re.sub(r"\s+", " ", value).strip()
+
+    aliases = {
+        "peanuts": "peanut",
+        "soya": "soy",
+        "eggs": "egg",
+        "tree nuts": "tree nut",
+    }
+
+    return aliases.get(value, value)
+
+
 def filter_restaurants_for_request(restaurants, arguments):
     """
-    Filter restaurants using the requested constraints.
-    Vegetarian filtering is performed at dish level.
-    Duplicate dish records are removed.
+    Filter restaurants using requested constraints.
+    Applies price, rating, vegetarian and allergen restrictions.
     """
 
     args = arguments or {}
@@ -554,6 +606,11 @@ def filter_restaurants_for_request(restaurants, arguments):
         min_rating = float(args.get("min_rating") or 0)
     except (TypeError, ValueError):
         min_rating = 0
+
+    excluded_allergens = {
+        normalize_allergen(item)
+        for item in (args.get("exclude_allergens") or [])
+    }
 
     filtered = []
     seen_restaurants = set()
@@ -599,6 +656,21 @@ def filter_restaurants_for_request(restaurants, arguments):
             if veg_only and not _is_vegetarian_dish(dish):
                 continue
 
+            dish_allergens = dish.get("allergens") or []
+
+            if isinstance(dish_allergens, str):
+                dish_allergens = re.split(r"[,;]", dish_allergens)
+
+            normalized_dish_allergens = {
+                normalize_allergen(item)
+                for item in dish_allergens
+            }
+
+            if excluded_allergens.intersection(
+                normalized_dish_allergens
+            ):
+                continue
+
             dish_identity = (
                 str(dish.get("id") or dish.get("dish_id") or ""),
                 normalize_dish_name(dish.get("name", "")),
@@ -611,7 +683,13 @@ def filter_restaurants_for_request(restaurants, arguments):
             seen_dishes.add(dish_identity)
             qualifying_dishes.append(dish)
 
-        if (max_price is not None or veg_only) and not qualifying_dishes:
+        must_have_matching_dishes = (
+            max_price is not None
+            or veg_only
+            or bool(excluded_allergens)
+        )
+
+        if must_have_matching_dishes and not qualifying_dishes:
             continue
 
         updated = dict(restaurant)
@@ -624,8 +702,11 @@ def filter_restaurants_for_request(restaurants, arguments):
 
 
 def normalize_restaurant_name(name):
-    """Normalize restaurant names for safe, punctuation-insensitive matching."""
-    return re.sub(r"[^a-z0-9]+", "", str(name or "").casefold())
+    return re.sub(
+        r"[^a-z0-9]+",
+        "",
+        str(name or "").casefold(),
+    )
 
 
 async def find_restaurant_id(
@@ -636,18 +717,16 @@ async def find_restaurant_id(
     tool_events,
     profile_city=None,
 ):
-    """
-    Resolve a restaurant through a fresh search in the user's selected city.
-    Prefer a city explicitly mentioned in the conversation; otherwise use
-    the authenticated user's saved profile city.
-    """
     if not restaurant_name:
         return None
 
     city = extract_city(messages) or profile_city
 
     if not city:
-        print("[TWIGGY RESTAURANT LOOKUP] No city found in chat or user profile.")
+        print(
+            "[TWIGGY RESTAURANT LOOKUP] "
+            "No city found in chat or user profile."
+        )
         return None
 
     print(
@@ -672,23 +751,29 @@ async def find_restaurant_id(
     )
 
     if tool_failed(result, parsed):
-        print("[TWIGGY RESTAURANT LOOKUP] Search tool failed:", result_text(parsed)[:300])
+        print(
+            "[TWIGGY RESTAURANT LOOKUP] Search tool failed:",
+            result_text(parsed)[:300],
+        )
         return None
 
     restaurants = extract_restaurant_records(parsed)
+
     print(
         "[TWIGGY RESTAURANT LOOKUP] Restaurants returned:",
         [item.get("name") for item in restaurants[:30]],
     )
 
     requested_name = normalize_restaurant_name(restaurant_name)
+
     matches = [
         restaurant
         for restaurant in restaurants
-        if normalize_restaurant_name(restaurant.get("name", "")) == requested_name
+        if normalize_restaurant_name(
+            restaurant.get("name", "")
+        ) == requested_name
     ]
 
-    # If the backend includes a city field, verify it before trusting the ID.
     matches = [
         restaurant
         for restaurant in matches
@@ -704,12 +789,14 @@ async def find_restaurant_id(
         return None
 
     restaurant_id = matches[0].get("id")
+
     print(
         "[TWIGGY RESTAURANT LOOKUP] Verified:",
         matches[0].get("name"),
         "| ID:",
         restaurant_id,
     )
+
     return restaurant_id
 
 
@@ -931,9 +1018,9 @@ def get_menu_matches(dishes, requested_name):
     return [
         dish
         for dish in dishes
-        if normalize_dish_name(dish.get("name", "")).startswith(
-            requested + " ("
-        )
+        if normalize_dish_name(
+            dish.get("name", "")
+        ).startswith(requested + " (")
     ]
 
 
@@ -993,7 +1080,14 @@ def build_menu_reply(menu_result, restaurant_name):
     return "\n".join(lines)
 
 
-async def handle_menu_request(session, token, messages, latest_message, tool_events, profile_city=None):
+async def handle_menu_request(
+    session,
+    token,
+    messages,
+    latest_message,
+    tool_events,
+    profile_city=None,
+):
     restaurant_name = extract_restaurant_name(latest_message)
 
     if not restaurant_name:
@@ -1025,7 +1119,6 @@ async def handle_menu_request(session, token, messages, latest_message, tool_eve
     if tool_failed(result, parsed):
         return "Sorry, I couldn't retrieve that menu. Please try again."
 
-    # Verify that the returned menu belongs to the requested restaurant.
     returned_restaurant = (
         parsed.get("restaurant", {})
         if isinstance(parsed, dict)
@@ -1253,7 +1346,14 @@ def cart_items(payload):
     return []
 
 
-async def add_selected_dish(session, token, messages, request, tool_events, profile_city=None):
+async def add_selected_dish(
+    session,
+    token,
+    messages,
+    request,
+    tool_events,
+    profile_city=None,
+):
     quantity = int(request.get("quantity") or 1)
     dish_name = request.get("dish_name")
     restaurant_name = request.get("restaurant_name")
@@ -1647,7 +1747,11 @@ def build_restaurant_reply(recommendations):
 # MAIN CHAT FUNCTION
 # ==================================================
 
-async def run_genie_chat(token: str, messages: list, profile_city: str | None = None):
+async def run_genie_chat(
+    token: str,
+    messages: list,
+    profile_city: str | None = None,
+):
     if not token:
         raise ValueError("A valid user token is required.")
 
@@ -1662,10 +1766,8 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
     tool_events = []
     recommendations = []
     pending_order = None
-
     latest_message = get_latest_user_message(messages)
-    
-    
+    last_search_filters = {}
 
     try:
         async with streamablehttp_client(
@@ -1685,7 +1787,7 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
                     and tool.name != "place_order"
                 ]
 
-                # 1. Handle explicit cart-clear confirmation first.
+                # 1. Handle explicit cart-clear confirmation.
 
                 pending_clear = get_pending_clear_request(messages)
 
@@ -1801,12 +1903,37 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
                     if not function_calls:
                         exact = build_restaurant_reply(recommendations)
 
-                        return {
-                            "reply": (
-                                exact
-                                or response.text
+                        if exact:
+                            reply = exact
+
+                        elif last_search_filters:
+                            excluded = last_search_filters.get(
+                                "exclude_allergens", []
+                            )
+
+                            if excluded:
+                                allergen_names = ", ".join(excluded)
+
+                                reply = (
+                                    "I couldn't find matching dishes that "
+                                    f"exclude {allergen_names} while meeting "
+                                    "all your other filters. Try another city "
+                                    "or relax one filter."
+                                )
+                            else:
+                                reply = (
+                                    "I couldn't find restaurants matching "
+                                    "all your filters. Please try changing "
+                                    "your budget, city or dietary preference."
+                                )
+                        else:
+                            reply = (
+                                response.text
                                 or "Please try asking me again."
-                            ),
+                            )
+
+                        return {
+                            "reply": reply,
                             "tool_events": tool_events,
                             "pending_order": pending_order,
                             "recommendations": recommendations,
@@ -1832,6 +1959,8 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
                     for call in function_calls:
                         tool_name = call.name
                         arguments = dict(call.args or {})
+                        tool_result = None
+                        event_arguments = dict(arguments)
 
                         if tool_name == "place_order":
                             tool_result = {
@@ -1868,21 +1997,41 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
 
                         else:
                             try:
+                                search_filters = dict(arguments)
+
                                 if tool_name == "search_restaurants":
-                                    arguments = parse_explicit_search_constraints(
-                                        latest_message,
-                                        arguments,
+                                    search_filters = (
+                                        parse_explicit_search_constraints(
+                                            latest_message,
+                                            arguments,
+                                        )
                                     )
+
+                                    last_search_filters = dict(search_filters)
+
+                                    # Remove internal-only arguments.
+                                    # MCP search does not accept exclude_allergens.
+
+                                    event_arguments = {
+                                        key: value
+                                        for key, value in search_filters.items()
+                                        if key != "exclude_allergens"
+                                    }
+
+                                mcp_arguments = dict(event_arguments)
 
                                 mcp_result = await session.call_tool(
                                     tool_name,
-                                    arguments,
+                                    mcp_arguments,
                                 )
 
                                 parsed = parse_tool_result(mcp_result)
                                 failed = tool_failed(mcp_result, parsed)
 
-                                if tool_name == "search_restaurants" and not failed:
+                                if (
+                                    tool_name == "search_restaurants"
+                                    and not failed
+                                ):
                                     raw_restaurants = extract_restaurant_records(
                                         parsed
                                     )
@@ -1890,7 +2039,7 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
                                     filtered_restaurants = (
                                         filter_restaurants_for_request(
                                             raw_restaurants,
-                                            arguments,
+                                            search_filters,
                                         )
                                     )
 
@@ -1902,10 +2051,10 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
 
                                     tool_result = filtered_payload
 
-                                    if filtered_restaurants:
-                                        recommendations.append(
-                                            filtered_payload
-                                        )
+                                    # Preserve empty results too.
+                                    # This prevents Gemini from inventing matches.
+
+                                    recommendations.append(filtered_payload)
 
                                 else:
                                     tool_result = (
@@ -1914,10 +2063,20 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
                                         else sanitize_data(parsed)
                                     )
 
-                                if tool_name == "preview_order" and not failed:
+                                if (
+                                    tool_name == "preview_order"
+                                    and not failed
+                                ):
                                     pending_order = extract_confirmation(parsed)
 
                             except Exception as error:
+                                print(
+                                    "[TWIGGY MCP TOOL ERROR]",
+                                    tool_name,
+                                    type(error).__name__,
+                                    str(error),
+                                )
+
                                 tool_result = {
                                     "error": (
                                         "MCP tool execution failed: "
@@ -1927,7 +2086,7 @@ async def run_genie_chat(token: str, messages: list, profile_city: str | None = 
 
                         tool_events.append({
                             "tool": tool_name,
-                            "arguments": arguments,
+                            "arguments": event_arguments,
                             "result": tool_result,
                         })
 
