@@ -59,23 +59,15 @@ Twiggy Genie lets users discover restaurants, explore menus, manage their cart a
 \## MCP Tools
 
 
-
-1\. `search\_restaurants`
-
-2\. `get\_menu`
-
-3\. `add\_to\_cart`
-
-4\. `view\_cart`
-
-5\. `preview\_order`
-
-6\. `place\_order`
-
-7\. `track\_order`
-
-8\. `cancel\_order`
-
+1. `search_restaurants`
+2. `get_menu`
+3. `add_to_cart`
+4. `view_cart`
+5. `clear_cart`
+6. `preview_order`
+7. `place_order`
+8. `track_order`
+9. `cancel_order`
 
 
 Order placement requires a valid confirmation ID. Additional confirmation is required for orders above ₹2,000.
@@ -218,8 +210,7 @@ See \[ARCHITECTURE.md](ARCHITECTURE.md) for the architecture, components, data m
 
 
 
-AI assistance was used for implementation guidance, debugging, documentation and testing. The application was integrated and tested locally.
-
+AI assistance was used for implementation guidance, debugging, documentation and testing.The application was integrated and tested locally and in the deployed Vercel production environment.
 
 
 \## Project
